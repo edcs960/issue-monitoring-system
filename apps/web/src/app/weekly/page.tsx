@@ -27,13 +27,25 @@ export default async function WeeklyPage() {
         </div>
       ) : (
         list.map((w) => (
-          <div className="card" key={w.week_id}>
+          <div className="card week-card" key={w.week_id}>
             <h2>{w.week_start} 주</h2>
-            <p>
-              방문자: {w.visitors_total ?? '—'} · 애드포스트:{' '}
-              {w.adpost_total ?? '—'}
-            </p>
-            <p>{w.analysis_text ?? ''}</p>
+            <div className="metric-grid">
+              <div className="metric-card">
+                <div className="metric-label">방문자</div>
+                <div className="metric-value">
+                  {w.visitors_total?.toLocaleString('ko-KR') ?? '—'}
+                </div>
+              </div>
+              <div className="metric-card">
+                <div className="metric-label">애드포스트</div>
+                <div className="metric-value">
+                  {w.adpost_total?.toLocaleString('ko-KR') ?? '—'}
+                </div>
+              </div>
+            </div>
+            {w.analysis_text && (
+              <p className="analysis-text">{w.analysis_text}</p>
+            )}
           </div>
         ))
       )}

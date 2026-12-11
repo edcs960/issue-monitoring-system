@@ -33,7 +33,9 @@ export default async function DashboardPage() {
         {CATEGORIES.map((cat) => (
           <CategoryColumn
             key={cat.id}
-            label={`${cat.label} — ${cat.hint}`}
+            category={cat.id}
+            label={cat.label}
+            hint={cat.hint}
             candidates={list
               .filter((c) => c.category === cat.id)
               .sort((a, b) => (a.category_rank ?? 99) - (b.category_rank ?? 99))
@@ -41,7 +43,7 @@ export default async function DashboardPage() {
           />
         ))}
       </div>
-      <p className="empty">
+      <p className="page-note">
         순위는 1시간마다 다시 계산되고, 새 신호가 들어오면 즉시 다시 계산된다.
         발행 대상은 각 카테고리 1위이면서 60점 이상인 후보뿐이다.
       </p>

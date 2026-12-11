@@ -19,7 +19,11 @@ export default function KillSwitch({ paused }: { paused: boolean }) {
   }
 
   return (
-    <button onClick={toggle} disabled={busy} className="kill-switch">
+    <button
+      onClick={toggle}
+      disabled={busy}
+      className={state ? 'kill-switch resume' : 'kill-switch'}
+    >
       {state ? '자동 발행 재개하기' : '자동 발행 일시중지'}
     </button>
   );

@@ -1,7 +1,10 @@
 // UI-06 관리자 메뉴. 발행 주기·발행 수·최소 점수·속보 주기·중복 시간·
 // 운영 시간대·카테고리 가중치·소스 on/off 조절, 변경 이력 조회. 관리자 인증 필수.
 // 변경은 이력 기록 후 다음 주기부터 적용되며 진행 중 작업에는 소급하지 않는다.
+// 아래쪽 "스케줄 실행 시간 관리"(ScheduleManager)는 config 값과 별개로
+// pg_cron 잡 7개의 실행 시각을 바꾼다 (0005 마이그레이션, API-14/15).
 import { createClient } from '@/lib/supabase/server';
+import ScheduleManager from '@/components/ScheduleManager';
 
 export const dynamic = 'force-dynamic';
 
@@ -65,26 +68,39 @@ export default async function AdminPage() {
       <h1>관리자 메뉴</h1>
       <div className="card">
         <form action={save}>
-          {FIELDS.map((f) => (
-            <label key={f.key}>
-              {f.label}
-              {f.min !== null
-                ? ` (${f.min}~${f.max})`
-                : ''}
-              <input
-                name={f.key}
-                type={f.min !== null ? 'number' : 'text'}
-                defaultValue={String(config[f.key] ?? f.def)}
-              />
-            </label>
-          ))}
-          <button type="submit">저장 (다음 주기부터 적용)</button>
+          <div className="form-grid">
+            {FIELDS.map((f) => (
+              <label key={f.key}>
+                {f.label}
+                {f.min !== null ? (
+                  <span className="range">
+                    {' '}
+                    ({f.min}~{f.max})
+                  </span>
+                ) : (
+                  ''
+                )}
+                <input
+                  name={f.key}
+                  type={f.min !== null ? 'number' : 'text'}
+                  defaultValue={String(config[f.key] ?? f.def)}
+                />
+              </label>
+            ))}
+          </div>
+          <div className="form-actions">
+            <button type="submit" className="btn btn-primary">
+              저장 (다음 주기부터 적용)
+            </button>
+          </div>
         </form>
       </div>
+      <ScheduleManager />
       <div className="card">
         <h2>변경 이력</h2>
         {history && history.length > 0 ? (
-          <table>
+          <div className="table-scroll">
+            <table>
             <thead>
               <tr>
                 <th>항목</th>
@@ -105,7 +121,8 @@ export default async function AdminPage() {
                 </tr>
               ))}
             </tbody>
-          </table>
+            </table>
+          </div>
         ) : (
           <p className="empty">변경 이력이 없습니다.</p>
         )}

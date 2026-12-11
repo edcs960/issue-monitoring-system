@@ -26,30 +26,44 @@ export default async function SourcesPage() {
             Product Hunt)가 등록됩니다.
           </p>
         ) : (
-          <table>
-            <thead>
-              <tr>
-                <th>소스</th>
-                <th>종류</th>
-                <th>상태</th>
-                <th>주기(분)</th>
-                <th>최근 수집</th>
-                <th>최근 오류</th>
-              </tr>
-            </thead>
-            <tbody>
-              {list.map((s) => (
-                <tr key={s.source_id}>
-                  <td>{s.name}</td>
-                  <td>{s.kind}</td>
-                  <td>{s.enabled ? 'on' : 'off'}</td>
-                  <td>{s.check_interval_minutes}</td>
-                  <td>{s.last_collected_at ?? '—'}</td>
-                  <td>{s.last_error ?? '—'}</td>
+          <div className="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>소스</th>
+                  <th>종류</th>
+                  <th>상태</th>
+                  <th>주기(분)</th>
+                  <th>최근 수집</th>
+                  <th>최근 오류</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {list.map((s) => (
+                  <tr key={s.source_id}>
+                    <td className="cell-title">{s.name}</td>
+                    <td>{s.kind}</td>
+                    <td>
+                      <span
+                        className={
+                          s.enabled
+                            ? 'badge badge-success'
+                            : 'badge badge-muted'
+                        }
+                      >
+                        {s.enabled ? 'on' : 'off'}
+                      </span>
+                    </td>
+                    <td className="mono">{s.check_interval_minutes}</td>
+                    <td>{s.last_collected_at ?? '—'}</td>
+                    <td className={s.last_error ? 'text-danger' : undefined}>
+                      {s.last_error ?? '—'}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </div>
     </>

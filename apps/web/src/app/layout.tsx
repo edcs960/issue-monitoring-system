@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import './globals.css';
+import SiteNav from '@/components/SiteNav';
 
 export const metadata = {
   title: '실시간 이슈 모니터링',
@@ -15,15 +16,15 @@ export default function RootLayout({
     <html lang="ko">
       <body>
         <header className="site">
-          <strong>실시간 이슈 모니터링</strong>
-          <nav>
-            <Link href="/">대시보드 (UI-01)</Link>
-            <Link href="/publish">발행 큐·이력 (UI-03)</Link>
-            <Link href="/weekly">주간 분석 (UI-04)</Link>
-            <Link href="/sources">소스 상태 (UI-05)</Link>
-            <Link href="/admin">관리자 메뉴 (UI-06)</Link>
-            <Link href="/login">로그인</Link>
-          </nav>
+          <div className="site-inner">
+            <Link href="/" className="brand">
+              <span className="brand-mark" aria-hidden="true">
+                이
+              </span>
+              실시간 이슈 모니터링
+            </Link>
+            <SiteNav />
+          </div>
         </header>
         <main>{children}</main>
       </body>

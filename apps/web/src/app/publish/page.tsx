@@ -8,6 +8,26 @@ import type { PublishJob } from '@/lib/types';
 
 export const dynamic = 'force-dynamic';
 
+/** 작업 상태를 색상 뱃지로 표시한다 (표시용 매핑, 로직 변경 없음). */
+function statusBadge(status: string): string {
+  switch (status) {
+    case 'PUBLISHED':
+      return 'badge badge-success';
+    case 'QUEUED':
+    case 'WRITING':
+    case 'PUBLISHING':
+      return 'badge badge-brand';
+    case 'FAILED':
+      return 'badge badge-danger';
+    default:
+      return 'badge badge-muted';
+  }
+}
+
+function typeBadge(jobType: string): string {
+  return jobType === 'BREAKING' ? 'badge badge-danger' : 'badge badge-muted';
+}
+
 export default async function PublishPage() {
   const supabase = createClient();
   const { data: jobs } = await supabase
@@ -37,40 +57,53 @@ export default async function PublishPage() {
         {list.length === 0 ? (
           <p className="empty">발행 작업이 없습니다.</p>
         ) : (
-          <table>
-            <thead>
-              <tr>
-                <th>작업</th>
-                <th>구분</th>
-                <th>상태</th>
-                <th>초안 제목</th>
-                <th>결과 URL / 사유</th>
-                <th>시도</th>
-              </tr>
-            </thead>
-            <tbody>
-              {list.map((j) => (
-                <tr key={j.job_id}>
-                  <td>
-                    #{j.job_id} · {j.candidate?.keyword ?? j.candidate_id}
-                  </td>
-                  <td>{j.job_type}</td>
-                  <td>{j.status}</td>
-                  <td>{j.draft_title ?? '—'}</td>
-                  <td>
-                    {j.result_url ? (
-                      <a href={j.result_url} target="_blank" rel="noreferrer">
-                        {j.result_url}
-                      </a>
-                    ) : (
-                      j.error_message ?? '—'
-                    )}
-                  </td>
-                  <td>{j.attempts}</td>
+          <div className="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>작업</th>
+                  <th>구분</th>
+                  <th>상태</th>
+                  <th>초안 제목</th>
+                  <th>결과 URL / 사유</th>
+                  <th>시도</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {list.map((j) => (
+                  <tr key={j.job_id}>
+                    <td>
+                      <span className="cell-title">
+                        #{j.job_id} · {j.candidate?.keyword ?? j.candidate_id}
+                      </span>
+                      {j.candidate && (
+                        <span className="cell-sub">
+                          {j.candidate.category} · {j.candidate.score}점
+                        </span>
+                      )}
+                    </td>
+                    <td>
+                      <span className={typeBadge(j.job_type)}>{j.job_type}</span>
+                    </td>
+                    <td>
+                      <span className={statusBadge(j.status)}>{j.status}</span>
+                    </td>
+                    <td>{j.draft_title ?? '—'}</td>
+                    <td>
+                      {j.result_url ? (
+                        <a href={j.result_url} target="_blank" rel="noreferrer">
+                          {j.result_url}
+                        </a>
+                      ) : (
+                        j.error_message ?? '—'
+                      )}
+                    </td>
+                    <td className="mono">{j.attempts}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </div>
     </>
