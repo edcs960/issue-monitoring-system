@@ -39,7 +39,7 @@ export default function CategoryColumn({
                   <span className="keyword">{c.keyword}</span>
                   <span className="meta">
                     {c.is_breaking && (
-                      <span className="badge badge-danger">속보</span>
+                      <span className="breaking-tag">속보</span>
                     )}
                     <span>{URGENCY_LABELS[c.urgency] ?? c.urgency}</span>
                     {c.rank_delta !== null && c.rank_delta !== 0 && (
