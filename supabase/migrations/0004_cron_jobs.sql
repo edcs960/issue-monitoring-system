@@ -4,7 +4,8 @@
 -- cron 스케줄은 UTC 기준이다 (KST = UTC+9).
 --
 -- !! 실행 전 준비 !!
--- 1) Supabase 대시보드 → Database → Extensions 에서 pg_cron, pg_net, vault 활성화
+-- 1) Supabase 대시보드 → Database → Extensions 에서 pg_cron, pg_net은 extensions 스키마,
+--    Vault는 supabase_vault를 vault 스키마에 활성화
 --    (SQL Editor에서 아래 create extension 문을 실행해도 된다).
 -- 2) 아래 Vault 시크릿 자리(<YOUR_SERVICE_ROLE_KEY>)에 실제 service_role 키를 넣는다.
 --    키는 절대 이 파일에 커밋하지 않는다. 이미 실행한 뒤에는 이 파일을 되돌려
@@ -12,7 +13,10 @@
 
 create extension if not exists pg_cron with schema extensions;
 create extension if not exists pg_net with schema extensions;
-create extension if not exists vault with schema extensions;
+-- Vault: Supabase Cloud의 확장 프로그램 이름은 supabase_vault이며 반드시 vault 스키마에 둔다.
+-- (구버전: create extension vault with schema extensions — Supabase Cloud에서 실패한다.)
+create schema if not exists vault;
+create extension if not exists "supabase_vault" with schema vault;
 
 -- Edge Function 호출용 시크릿 (Vault). 프로젝트 URL은 공개 엔드포인트라 그대로 둔다.
 select vault.create_secret('https://beobyucsielnroupjodx.supabase.co', 'supabase_url', true)
