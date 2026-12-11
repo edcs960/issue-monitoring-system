@@ -56,11 +56,11 @@ post / publish_job 이력 기록 ──▶ 주간 분석
 apps/web/                  Next.js 대시보드·관리자 메뉴
   src/app/                 UI-01 대시보드, UI-02 후보 상세, UI-03 발행 큐·이력,
                            UI-04 주간 분석, UI-05 소스 상태, UI-06 관리자 메뉴, 로그인
-  src/app/api/             API-01~API-12 (REST, 관리자 인증 필수)
+  src/app/api/             API-01~API-12 + API-13(발행 콜백) + API-14/15(스케줄 관리, 관리자 인증 필수)
   src/lib/                 Supabase 클라이언트, 타입, 카테고리, 스코어링(v1.6 5.2절)
   src/components/          카테고리 열, 속보 배너, 킬 스위치
 supabase/
-  migrations/              0001 스키마(11개 테이블) · 0002 소스 시드 · 0003 설정 기본값 · 0004 pg_cron
+  migrations/              0001 스키마(11개 테이블) · 0002 소스 시드 · 0003 설정 기본값 · 0004 pg_cron · 0005 스케줄 관리 함수
   functions/               Edge Functions: collect, score-rank, breaking-check,
                            publish-decide, weekly-analyze (+ _shared 헬퍼)
 ```
@@ -100,7 +100,8 @@ supabase secrets set YOUTUBE_API_KEY=... NAVER_CLIENT_ID=... NAVER_CLIENT_SECRET
 - 프로젝트: https://supabase.com/dashboard/project/beobyucsielnroupjodx
 - SQL Editor에서 마이그레이션을 순서대로 실행한다:
   `supabase/migrations/0001_init.sql` → `0002_seed_sources.sql` →
-  `0003_seed_config.sql` → `0004_cron_jobs.sql`
+  `0003_seed_config.sql` → `0004_cron_jobs.sql` → `0005_schedule_admin.sql`
+  (0005는 관리자 메뉴의 스케줄 실행 시간 관리용 함수다. 0004 이후에 실행한다.)
 - `0004_cron_jobs.sql` 안의 Vault 시크릿(`service_role_key`) 자리에는 실제
   서비스 롤 키를 넣어야 한다. 키는 절대 레포에 커밋하지 않는다.
 - Edge Functions 배포: `supabase functions deploy collect score-rank breaking-check publish-decide weekly-analyze`
@@ -154,5 +155,9 @@ supabase secrets set YOUTUBE_API_KEY=... NAVER_CLIENT_ID=... NAVER_CLIENT_SECRET
 - 속보: 기본 10분마다 체크, 3개 기준 중 하나 충족 + 사실 확인 시 즉시 발행 큐 등록.
 - 중복 제외: 기본 최근 6시간 내 동일 내용(토큰 자카드 유사도 0.7 이상) 재발행 금지.
 - 운영 시간: 기본 07:00~23:00. 관리자 메뉴(UI-06)에서 주기·횟수·점수·시간 조절 가능.
+- 스케줄 실행 시간: 배치 잡 7개의 실제 실행 시각은 관리자 메뉴의
+  &lsquo;스케줄 실행 시간 관리&rsquo;에서 바꾼다 (API-14 조회·API-15 변경, 0005 마이그레이션).
+  cron 표현식은 서버에서 검증하고 변경은 이력에 기록되며 다음 실행부터 적용된다.
+  발행 설정(config 값)과는 별개다.
 - 점수: 100점 만점 = 신선도 30 + 상승세 30 + 카테고리 적합도 20 + 포화도 역점수 20.
   계산식은 `apps/web/src/lib/scoring.ts`와 `supabase/functions/_shared/scoring.ts` 참조.
