@@ -10,9 +10,16 @@
 // - 적합도 20: 키워드 사전 12 + 소스 분야 8 (수동 지정 시 만점)
 // - 포화도 20: 우리 발행 글 10 + 경쟁 글 밀도 10
 // 동점 시 신선도 높은 것, 복수 소스 확인된 것 우선. 순위는 카테고리 안에서만 비교한다.
-import { createServiceClient, jsonResponse, linkedSignals } from '../_shared/supabase.ts';
 import {
+  createServiceClient,
+  getConfig,
+  jsonResponse,
+  linkedSignals,
+} from '../_shared/supabase.ts';
+import {
+  applyScoreWeights,
   freshnessScore,
+  resolveScoreWeights,
   riseScore,
   fitScore,
   saturationScore,
@@ -25,6 +32,10 @@ const CATEGORIES = ['SPORTS', 'ENTERTAINMENT', 'SOCIETY', 'LIFE', 'AI_TECH'];
 
 Deno.serve(async (_req) => {
   const supabase = createServiceClient();
+
+  // 관리자 설정의 점수 가중치를 읽는다. 없으면 기본 배점(30·30·20·20).
+  // 카테고리별 가중치가 있으면 그 카테고리에만 적용한다.
+  const config = await getConfig(supabase);
 
   const { data: candidates, error } = await supabase
     .from('issue_candidate')
@@ -90,12 +101,22 @@ Deno.serve(async (_req) => {
     const competingCount = recentKeywords.filter((k) => isDuplicate(k, c.keyword)).length;
     const saturation = saturationScore(ownCount ?? 0, competingCount);
 
-    const score = totalScore({ freshness, rise, fit, saturation });
+    // 점수 가중치 적용 (기본 30·30·20·20이면 그대로).
+    const weights = resolveScoreWeights(
+      config.score_weights,
+      config.category_score_weights,
+      c.category as string,
+    );
+    const weighted = applyScoreWeights(
+      { freshness, rise, fit, saturation },
+      weights,
+    );
+    const score = totalScore(weighted);
     const scoreDetail = {
-      freshness,
-      rise,
-      fit,
-      saturation,
+      freshness: weighted.freshness,
+      rise: weighted.rise,
+      fit: weighted.fit,
+      saturation: weighted.saturation,
       inputs: {
         hoursSinceFirstSeen: Math.round(hours * 10) / 10,
         sourceCount: c.source_count ?? 0,
@@ -103,6 +124,7 @@ Deno.serve(async (_req) => {
         sourceField: field,
         ownPostsLast6h: ownCount ?? 0,
         competingItemsLast6h: competingCount,
+        scoreWeights: weights,
       },
     };
     await supabase

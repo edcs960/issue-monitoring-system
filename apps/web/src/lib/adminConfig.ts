@@ -10,6 +10,39 @@ export const CONFIG_RANGES: Record<string, [number, number]> = {
   duplicate_window_hours: [1, 24],
 };
 
+/** 점수 가중치 4개 요소 (SI 5.2 배점). 합계는 100이어야 한다. */
+export interface ScoreWeights {
+  freshness: number;
+  rise: number;
+  fit: number;
+  saturation: number;
+}
+
+export const SCORE_WEIGHT_KEYS: (keyof ScoreWeights)[] = [
+  'freshness',
+  'rise',
+  'fit',
+  'saturation',
+];
+
+export const DEFAULT_SCORE_WEIGHTS: ScoreWeights = {
+  freshness: 30,
+  rise: 30,
+  fit: 20,
+  saturation: 20,
+};
+
+/** 카테고리별 점수 가중치 (기본값은 전 카테고리 30·30·20·20). */
+export type CategoryScoreWeights = Record<string, ScoreWeights>;
+
+export const DEFAULT_CATEGORY_SCORE_WEIGHTS: CategoryScoreWeights = {
+  SPORTS: { ...DEFAULT_SCORE_WEIGHTS },
+  ENTERTAINMENT: { ...DEFAULT_SCORE_WEIGHTS },
+  SOCIETY: { ...DEFAULT_SCORE_WEIGHTS },
+  LIFE: { ...DEFAULT_SCORE_WEIGHTS },
+  AI_TECH: { ...DEFAULT_SCORE_WEIGHTS },
+};
+
 export const CONFIG_DEFAULTS: Record<string, unknown> = {
   publish_interval_minutes: 60,
   per_category_count: 1,
@@ -20,6 +53,10 @@ export const CONFIG_DEFAULTS: Record<string, unknown> = {
   operating_start: '07:00',
   operating_end: '23:00',
   publish_paused: false,
+  score_weights: { ...DEFAULT_SCORE_WEIGHTS },
+  category_score_weights: JSON.parse(
+    JSON.stringify(DEFAULT_CATEGORY_SCORE_WEIGHTS),
+  ) as CategoryScoreWeights,
 };
 
 const CATEGORIES = ['SPORTS', 'ENTERTAINMENT', 'SOCIETY', 'LIFE', 'AI_TECH'];
@@ -40,6 +77,31 @@ function isCategoryWeights(value: unknown): boolean {
   return Object.entries(value as Record<string, unknown>).every(
     ([k, v]) =>
       CATEGORIES.includes(k) && typeof v === 'number' && v >= 0 && v <= 3,
+  );
+}
+
+function isScoreWeights(value: unknown): boolean {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    return false;
+  }
+  const v = value as Record<string, unknown>;
+  if (!SCORE_WEIGHT_KEYS.every((k) => typeof v[k] === 'number')) return false;
+  const sum = SCORE_WEIGHT_KEYS.reduce((a, k) => a + (v[k] as number), 0);
+  return (
+    SCORE_WEIGHT_KEYS.every(
+      (k) => (v[k] as number) >= 0 && (v[k] as number) <= 100,
+    ) && sum === 100
+  );
+}
+
+function isCategoryScoreWeights(value: unknown): boolean {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    return false;
+  }
+  const entries = Object.entries(value as Record<string, unknown>);
+  if (entries.length === 0) return false;
+  return entries.every(
+    ([k, v]) => CATEGORIES.includes(k) && isScoreWeights(v),
   );
 }
 
@@ -82,6 +144,16 @@ export function validateConfigValue(
     return isCategoryWeights(value)
       ? null
       : 'category_weights는 카테고리별 0~3 숫자여야 합니다';
+  }
+  if (key === 'score_weights') {
+    return isScoreWeights(value)
+      ? null
+      : 'score_weights는 신선도·상승세·적합도·포화도 4개 값(합계 100)이어야 합니다';
+  }
+  if (key === 'category_score_weights') {
+    return isCategoryScoreWeights(value)
+      ? null
+      : 'category_score_weights는 카테고리별 4개 값(각 합계 100)이어야 합니다';
   }
   if (key === 'source_enabled') {
     return isSourceEnabled(value)

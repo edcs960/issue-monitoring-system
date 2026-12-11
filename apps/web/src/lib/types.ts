@@ -29,8 +29,9 @@ export interface ScoreDetail {
   rise: number;
   fit: number;
   saturation: number;
-  /** 입력값 기록 (주간 분석으로 보정하기 위함, v1.6 5.2) */
-  inputs?: Record<string, number | string>;
+  /** 입력값 기록 (주간 분석으로 보정하기 위함, v1.6 5.2).
+   * scoreWeights는 산정 당시 적용된 가중치(4개 요소)다. */
+  inputs?: Record<string, number | string | Record<string, number>>;
 }
 
 export interface IssueCandidate {
@@ -128,4 +129,8 @@ export interface AdminConfig {
   publish_paused: boolean;
   category_weights: Record<string, number>;
   source_enabled: Record<string, boolean>;
+  /** 기본 점수 가중치 (전 카테고리 공통, 4개 요소 합계 100). */
+  score_weights: import('./adminConfig').ScoreWeights;
+  /** 카테고리별 점수 가중치 (카테고리마다 4개 요소 합계 100). */
+  category_score_weights: import('./adminConfig').CategoryScoreWeights;
 }

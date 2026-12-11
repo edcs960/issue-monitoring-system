@@ -1,11 +1,15 @@
 // 스코어링 식 검증 — SI v1.7 5.2 (TC-11).
 import { assertEquals } from '@std/assert';
 import {
+  applyScoreWeights,
+  DEFAULT_SCORE_WEIGHTS,
   freshnessScore,
+  resolveScoreWeights,
   riseScore,
   fitScore,
   saturationScore,
   totalScore,
+  weightedTotalScore,
 } from './scoring.ts';
 
 Deno.test('freshness: 0-2h 30점, 2-6h 선형 감소, 6h 초과 추가 감소', () => {
@@ -54,4 +58,60 @@ Deno.test('saturation: 우리 발행 10 + 경쟁 밀도 10', () => {
 Deno.test('total: 100점 상한', () => {
   assertEquals(totalScore({ freshness: 30, rise: 30, fit: 20, saturation: 20 }), 100);
   assertEquals(totalScore({ freshness: 30, rise: 15, fit: 12, saturation: 14 }), 71);
+});
+
+Deno.test('가중치: 기본값이면 그대로', () => {
+  assertEquals(
+    applyScoreWeights({ freshness: 27, rise: 24, fit: 20, saturation: 17 }, DEFAULT_SCORE_WEIGHTS),
+    { freshness: 27, rise: 24, fit: 20, saturation: 17 },
+  );
+  assertEquals(
+    weightedTotalScore({ freshness: 27, rise: 24, fit: 20, saturation: 17 }, DEFAULT_SCORE_WEIGHTS),
+    88,
+  );
+});
+
+Deno.test('가중치: 요소별로 비율 환산한다', () => {
+  // 만점 구성(30·30·20·20)을 40·30·20·10으로 바꾸면 그대로 40·30·20·10.
+  assertEquals(
+    applyScoreWeights(
+      { freshness: 30, rise: 30, fit: 20, saturation: 20 },
+      { freshness: 40, rise: 30, fit: 20, saturation: 10 },
+    ),
+    { freshness: 40, rise: 30, fit: 20, saturation: 10 },
+  );
+  // 절반 점수는 절반으로 환산된다.
+  assertEquals(
+    applyScoreWeights(
+      { freshness: 15, rise: 15, fit: 10, saturation: 10 },
+      { freshness: 40, rise: 30, fit: 20, saturation: 10 },
+    ),
+    { freshness: 20, rise: 15, fit: 10, saturation: 5 },
+  );
+  // 1개 소스 상한(상승세 15점)도 비율대로 환산된다: 15 * (20/30) = 10.
+  assertEquals(
+    applyScoreWeights(
+      { freshness: 30, rise: 15, fit: 20, saturation: 20 },
+      { freshness: 30, rise: 20, fit: 20, saturation: 30 },
+    ),
+    { freshness: 30, rise: 10, fit: 20, saturation: 30 },
+  );
+});
+
+Deno.test('가중치: 카테고리별 가중치가 기본 가중치보다 우선한다', () => {
+  const base = { freshness: 30, rise: 30, fit: 20, saturation: 20 };
+  const perCategory = {
+    LIFE: { freshness: 40, rise: 30, fit: 20, saturation: 10 },
+  };
+  assertEquals(resolveScoreWeights(base, perCategory, 'LIFE'), perCategory.LIFE);
+  assertEquals(resolveScoreWeights(base, perCategory, 'SPORTS'), base);
+});
+
+Deno.test('가중치: 형태가 잘못된 값은 기본값으로 돌린다', () => {
+  assertEquals(resolveScoreWeights({ freshness: 50, rise: 50 }, {}, 'SPORTS'), DEFAULT_SCORE_WEIGHTS);
+  assertEquals(
+    resolveScoreWeights(DEFAULT_SCORE_WEIGHTS, { LIFE: { freshness: 10 } }, 'LIFE'),
+    DEFAULT_SCORE_WEIGHTS,
+  );
+  assertEquals(resolveScoreWeights(null, null, 'SPORTS'), DEFAULT_SCORE_WEIGHTS);
 });

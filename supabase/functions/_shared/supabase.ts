@@ -18,6 +18,7 @@ export async function getConfig(
   supabase: ReturnType<typeof createServiceClient>,
 ): Promise<Record<string, unknown>> {
   const { data } = await supabase.from('config').select('*');
+  const defaultWeights = { freshness: 30, rise: 30, fit: 20, saturation: 20 };
   const config: Record<string, unknown> = {
     publish_interval_minutes: 60,
     per_category_count: 1,
@@ -28,6 +29,14 @@ export async function getConfig(
     operating_start: '07:00',
     operating_end: '23:00',
     publish_paused: false,
+    score_weights: { ...defaultWeights },
+    category_score_weights: {
+      SPORTS: { ...defaultWeights },
+      ENTERTAINMENT: { ...defaultWeights },
+      SOCIETY: { ...defaultWeights },
+      LIFE: { ...defaultWeights },
+      AI_TECH: { ...defaultWeights },
+    },
   };
   for (const row of data ?? []) config[row.config_key] = row.config_value;
   return config;

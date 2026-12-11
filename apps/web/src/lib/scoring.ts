@@ -94,6 +94,87 @@ export function saturationScore(input: SaturationInput): number {
   return ownPoints + competingPoints;
 }
 
+/** 점수 가중치 4개 요소. 기본값은 SI 5.2 배점(30·30·20·20)이며 합계 100이다. */
+export interface ScoreWeights {
+  freshness: number;
+  rise: number;
+  fit: number;
+  saturation: number;
+}
+
+export const DEFAULT_SCORE_WEIGHTS: ScoreWeights = {
+  freshness: 30,
+  rise: 30,
+  fit: 20,
+  saturation: 20,
+};
+
+/** 각 요소의 기본 만점 (가중치를 바꾸기 전 기준). */
+const DEFAULT_MAX: ScoreWeights = { ...DEFAULT_SCORE_WEIGHTS };
+
+/**
+ * 가중치를 세부 점수에 적용한다. 각 요소 점수를
+ * (가중치 / 기본 만점) 비율로 환산한다 — 가중치가 기본값이면 그대로다.
+ * 상승세의 1개 소스 상한(기본 15점)도 같은 비율로 환산된다.
+ */
+export function applyScoreWeights(
+  parts: ScoreWeights,
+  weights: ScoreWeights,
+): ScoreWeights {
+  const scale = (key: keyof ScoreWeights) => weights[key] / DEFAULT_MAX[key];
+  const round1 = (n: number) => Math.round(n * 10) / 10;
+  return {
+    freshness: round1(parts.freshness * scale('freshness')),
+    rise: round1(parts.rise * scale('rise')),
+    fit: round1(parts.fit * scale('fit')),
+    saturation: round1(parts.saturation * scale('saturation')),
+  };
+}
+
+/** 가중치가 적용된 총점 (100점 상한). */
+export function weightedTotalScore(
+  parts: ScoreWeights,
+  weights: ScoreWeights,
+): number {
+  const w = applyScoreWeights(parts, weights);
+  return Math.min(
+    100,
+    Math.round((w.freshness + w.rise + w.fit + w.saturation) * 10) / 10,
+  );
+}
+
+/**
+ * 카테고리의 유효 가중치를 정한다. 카테고리별 가중치가 있으면 그걸,
+ * 없으면 기본 가중치를 쓴다. 형태가 잘못된 값은 기본값으로 돌린다.
+ */
+export function resolveScoreWeights(
+  base: unknown,
+  perCategory: unknown,
+  category: string,
+): ScoreWeights {
+  const valid = (v: unknown): v is ScoreWeights =>
+    typeof v === 'object' &&
+    v !== null &&
+    ['freshness', 'rise', 'fit', 'saturation'].every(
+      (k) =>
+        typeof (v as Record<string, unknown>)[k] === 'number' &&
+        ((v as Record<string, number>)[k] as number) >= 0,
+    ) &&
+    (['freshness', 'rise', 'fit', 'saturation'] as const).reduce(
+      (a, k) => a + ((v as Record<string, number>)[k] as number),
+      0,
+    ) === 100;
+  if (
+    typeof perCategory === 'object' &&
+    perCategory !== null &&
+    valid((perCategory as Record<string, unknown>)[category])
+  ) {
+    return (perCategory as Record<string, ScoreWeights>)[category];
+  }
+  if (valid(base)) return base as ScoreWeights;
+  return { ...DEFAULT_SCORE_WEIGHTS };
+}
+
 export interface TotalScoreInput {
   freshness: number;
   rise: number;
