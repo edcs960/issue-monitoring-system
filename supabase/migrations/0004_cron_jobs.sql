@@ -19,10 +19,11 @@ create schema if not exists vault;
 create extension if not exists "supabase_vault" with schema vault;
 
 -- Edge Function 호출용 시크릿 (Vault). 프로젝트 URL은 공개 엔드포인트라 그대로 둔다.
-select vault.create_secret('https://beobyucsielnroupjodx.supabase.co', 'supabase_url', true)
+-- vault.create_secret 시그니처는 (secret text, name text, description text) — 세 번째 인자는 설명 문자열이다 (boolean 아님).
+select vault.create_secret('https://beobyucsielnroupjodx.supabase.co', 'supabase_url', 'Supabase project URL')
   where not exists (select 1 from vault.secrets where name = 'supabase_url');
 -- TODO: 아래 플레이스홀더를 실제 service_role 키로 바꿔 실행할 것. 실행 뒤 이 파일은 되돌릴 것.
--- select vault.create_secret('<YOUR_SERVICE_ROLE_KEY>', 'service_role_key', true)
+-- select vault.create_secret('<YOUR_SERVICE_ROLE_KEY>', 'service_role_key', 'Supabase service role key')
 --   where not exists (select 1 from vault.secrets where name = 'service_role_key');
 
 -- Edge Function 호출 헬퍼 --------------------------------------------------------
