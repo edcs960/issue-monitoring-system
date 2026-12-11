@@ -4,11 +4,11 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
 const LINKS = [
-  { href: '/', label: '대시보드 (UI-01)' },
-  { href: '/publish', label: '발행 큐·이력 (UI-03)' },
-  { href: '/weekly', label: '주간 분석 (UI-04)' },
-  { href: '/sources', label: '소스 상태 (UI-05)' },
-  { href: '/admin', label: '관리자 메뉴 (UI-06)' },
+  { href: '/', label: '대시보드' },
+  { href: '/publish', label: '발행 큐·이력' },
+  { href: '/weekly', label: '주간 분석' },
+  { href: '/sources', label: '소스 상태' },
+  { href: '/admin', label: '관리자 메뉴' },
   { href: '/login', label: '로그인' },
 ];
 

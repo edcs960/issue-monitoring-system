@@ -31,7 +31,7 @@ export default function WeeklyAnalyzeButton() {
       setNotice(
         `분석 요청을 보냈습니다${body?.request_id ? ` (요청 #${body.request_id})` : ''}. ` +
           '결과는 주간 분석 목록에서 확인하세요. ' +
-          'Edge Functions가 배포되지 않았다면 실제 분석은 실패합니다.',
+          '분석 기능이 아직 준비되지 않았다면 실제 분석은 실패합니다.',
       );
       router.refresh();
     } finally {

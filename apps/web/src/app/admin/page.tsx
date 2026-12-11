@@ -112,7 +112,7 @@ export default async function AdminPage() {
     <>
       <div className="page-head">
         <div>
-          <p className="eyebrow">UI-06 · 설정은 다음 수집·발행 주기부터 적용</p>
+          <p className="eyebrow">설정은 다음 수집·발행 주기부터 적용</p>
           <h1>관리자 메뉴</h1>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">

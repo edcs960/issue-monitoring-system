@@ -49,7 +49,7 @@ export default async function SourcesPage() {
     <>
       <div className="page-head">
         <div>
-          <p className="eyebrow">UI-05 · collect_log 기준</p>
+          <p className="eyebrow">최근 수집 기록 기준</p>
           <h1>소스 상태</h1>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
@@ -111,11 +111,11 @@ export default async function SourcesPage() {
       </div>
 
       <div className="card">
-        <h2>속보 기준 (2) 대체 운영</h2>
+        <h2>구글 트렌드 없이 속보 판정하기</h2>
         <p className="text-[14px] leading-relaxed text-ink-soft">
           구글 트렌드 수집이 막혀 있어, 속보는 네이버 속보 표시와 30분 내 주요
-          매체 3곳 동시 보도로 판정합니다. 유료 Trends API는 비용·약관 검토 후
-          Kim 승인이 필요합니다.
+          매체 3곳 동시 보도로 판정합니다. 유료 트렌드 API는 비용·약관을
+          검토한 뒤 승인이 필요합니다.
         </p>
       </div>
 
@@ -128,11 +128,11 @@ export default async function SourcesPage() {
         </div>
         {list.length === 0 ? (
           <p className="text-sm text-muted">
-            등록된 소스가 없습니다. 마이그레이션 0002_seed_sources.sql을 실행하면
-            11개 소스(구글 트렌드, 네이버 숏텐츠, 네이버 뉴스 많이 본 뉴스, 네이버
-            데이터랩, 유튜브 인기 급상승, 디마툴즈·트렌드위젯, GitHub Trending,
-            MCP 서버 디렉터리, 모델·API 릴리스 노트, 기술 블로그·커뮤니티,
-            Product Hunt)가 등록됩니다.
+            등록된 소스가 없습니다. 소스 목록을 적용하면 11개 소스(구글
+            트렌드, 네이버 숏텐츠, 네이버 뉴스 많이 본 뉴스, 네이버 데이터랩,
+            유튜브 인기 급상승, 디마툴즈·트렌드위젯, GitHub Trending, MCP 서버
+            디렉터리, 모델·API 릴리스 노트, 기술 블로그·커뮤니티, Product
+            Hunt)가 등록됩니다.
           </p>
         ) : (
           <div className="table-scroll">
@@ -186,7 +186,7 @@ export default async function SourcesPage() {
           </div>
         )}
         <p className="mt-3 text-[13px] text-muted">
-          수집은 백그라운드로 진행되며, 결과는 최근 수집 시각과 수집 로그에서
+          수집은 백그라운드로 진행되며, 결과는 최근 수집 시각에서
           확인하세요. <Link href="/admin">관리자 메뉴</Link>의 스케줄 표에서
           수집 실행 시각을 바꿀 수 있습니다.
         </p>

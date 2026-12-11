@@ -131,7 +131,7 @@ export default function CategoryWeightsEditor({
         </table>
       </div>
       <p className="mt-3 text-[13px] text-muted">
-        기본값은 5.2 배점(30·30·20·20)입니다. 합계가 100%가 아니면 저장되지
+        기본값은 30·30·20·20입니다. 합계가 100%가 아니면 저장되지
         않습니다.
       </p>
       <div className="mt-3 flex flex-wrap items-center gap-3">

@@ -32,7 +32,7 @@ export default function CollectNowButton() {
       setNotice(
         `수집 요청을 보냈습니다${body?.request_id ? ` (요청 #${body.request_id})` : ''}. ` +
           '결과는 소스 상태의 최근 수집 시각과 수집 로그에서 확인하세요. ' +
-          'Edge Functions가 배포되지 않았다면 실제 수집은 실패합니다.',
+          '수집 기능이 아직 준비되지 않았다면 실제 수집은 실패합니다.',
       );
       router.refresh();
     } finally {

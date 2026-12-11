@@ -23,7 +23,7 @@ type JobView = CronJobRow & {
 };
 
 function lastRunLabel(job: JobView): string {
-  if (!job.exists) return '잡 없음 (0004 미적용)';
+  if (!job.exists) return '아직 등록되지 않음';
   if (!job.last_run_at) return '아직 실행 기록 없음';
   const time = new Date(job.last_run_at).toLocaleTimeString('ko-KR', {
     hour: '2-digit',
@@ -109,21 +109,20 @@ export default function ScheduleManager() {
 
   return (
     <div className="card">
-      <h2>DB 스케줄 실행 시간</h2>
-      <p className="mb-1 text-right text-xs text-muted">API-14/15 · 마이그레이션 0005 적용됨</p>
+      <h2>스케줄 실행 시간</h2>
       <p className="text-sm text-muted">
         실행 시점만 바꾸며 위 설정값과는 별개입니다. 수정 시 평문 미리보기와
         확인 다이얼로그를 거칩니다.
       </p>
       <p className="text-sm text-muted">
-        참고: Edge Functions가 아직 배포되지 않아 예약 실행이 실패할 수 있습니다.
-        스케줄 변경 자체는 배포 여부와 무관하게 저장·적용됩니다.
+        참고: 예약 실행 기능이 아직 준비되지 않아 실패할 수 있습니다. 스케줄
+        변경 자체는 저장·적용됩니다.
       </p>
 
       {error && (
         <p className="mt-3 rounded-md border border-[#f3c6c0] bg-danger-bg px-3 py-2.5 text-[13.5px] text-danger [overflow-wrap:anywhere]">
           {migrationPending
-            ? '스케줄 관리용 마이그레이션(0005)이 아직 DB에 적용되지 않았습니다. Kim이 Supabase SQL Editor에서 0005_schedule_admin.sql을 실행한 뒤 다시 열어주세요.'
+            ? '스케줄 관리가 아직 DB에 적용되지 않았습니다. Supabase에서 스케줄 관리를 적용한 뒤 다시 열어주세요.'
             : `불러오기 실패: ${error}`}
         </p>
       )}
@@ -136,7 +135,7 @@ export default function ScheduleManager() {
           <table>
             <thead>
               <tr>
-                <th>잡</th>
+                <th>작업</th>
                 <th>UTC cron</th>
                 <th>KST</th>
                 <th>최근 실행</th>
@@ -175,7 +174,7 @@ export default function ScheduleManager() {
                             {draft.trim() !== ''
                               ? valid
                                 ? describeCron(draft)
-                                : '형식이 잘못되었습니다 (5필드 cron)'
+                                : '형식이 잘못되었습니다'
                               : ''}
                           </span>
                           <span className="mt-1.5 flex gap-2">

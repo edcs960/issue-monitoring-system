@@ -159,7 +159,7 @@ export default async function WeeklyPage() {
     <>
       <div className="page-head">
         <div>
-          <p className="eyebrow">UI-04 · Muse가 지표를 읽어 API-09로 적재</p>
+          <p className="eyebrow">지표는 Muse가 브라우저로 읽어와 저장합니다</p>
           <h1>주간 분석</h1>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
@@ -174,7 +174,7 @@ export default async function WeeklyPage() {
         <div className="card">
           <p className="text-sm leading-relaxed text-muted">
             아직 주간 분석이 없습니다. 지표는 Muse가 브라우저로 네이버
-            통계·애드포스트를 읽어 API-09로 적재하고, 분석·개선안을 작성해
+            통계·애드포스트를 읽어와 저장하고, 분석·개선안을 작성해
             기록합니다.
           </p>
         </div>
@@ -215,7 +215,7 @@ export default async function WeeklyPage() {
               <div className="mt-1 text-[28px] font-extrabold leading-none tracking-[-0.02em] tabular-nums">
                 {avgVisitors !== null ? avgVisitors.toLocaleString('ko-KR') : '미집계'}
               </div>
-              <div className="mt-1.5 text-[12.5px] text-muted">API-09 적재 기준</div>
+              <div className="mt-1.5 text-[12.5px] text-muted">입력된 지표 기준</div>
             </div>
           </div>
 
@@ -228,8 +228,7 @@ export default async function WeeklyPage() {
               <div className="py-8 text-center">
                 <p className="text-[14px] font-bold">요일별 데이터가 아직 없습니다</p>
                 <p className="mx-auto mt-1.5 max-w-[420px] text-[13px] leading-relaxed text-muted">
-                  일별 방문자 지표는 API-09로 적재되지 않았습니다. 주간
-                  합계만으로 분석합니다.
+                  일별 방문자 지표가 아직 없어 주간 합계만으로 분석합니다.
                 </p>
               </div>
             </div>
@@ -277,7 +276,7 @@ export default async function WeeklyPage() {
             </div>
             {typeRows.length === 0 ? (
               <p className="text-sm text-muted">
-                방문자 지표가 적재된 글이 아직 없어 유형별 성과를 계산할 수
+                방문자 지표가 입력된 글이 아직 없어 유형별 성과를 계산할 수
                 없습니다.
               </p>
             ) : (
@@ -323,7 +322,6 @@ export default async function WeeklyPage() {
           <div className="card">
             <div className="mb-3 flex items-baseline justify-between gap-2">
               <h2 className="m-0">조정 이력</h2>
-              <span className="font-mono text-xs text-muted">weekly_analysis</span>
             </div>
             {list.length === 0 ? (
               <p className="text-sm text-muted">조정 이력이 없습니다.</p>

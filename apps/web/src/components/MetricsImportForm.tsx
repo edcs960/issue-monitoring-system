@@ -79,9 +79,9 @@ export default function MetricsImportForm({ posts }: { posts: MetricsPost[] }) {
         ) : (
           <>
             <p className="mt-2 text-sm text-muted">
-              네이버 통계·애드포스트에서 읽은 숫자를 글별로 적재합니다. 기본은
-              Muse가 브라우저로 읽어 적재하는 것이고, 수동 입력은 대체
-              수단입니다.
+              네이버 통계·애드포스트에서 읽은 숫자를 글별로 저장합니다. 기본은
+              Muse가 브라우저로 읽어 저장하는 것이고, 수동 입력은 직접
+              입력하는 방법입니다.
             </p>
             <div className="table-scroll mt-3">
               <table>

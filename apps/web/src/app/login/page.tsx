@@ -44,7 +44,7 @@ export default function LoginPage() {
             로그인
           </h1>
           <p className="mb-6 text-[14px] text-muted">
-            대시보드·API·관리자 메뉴는 인증 후에만 열립니다.
+            대시보드와 관리자 메뉴는 로그인 후에만 열립니다.
           </p>
           <form onSubmit={signIn}>
             <label className="m-0 mb-4 block">
@@ -73,7 +73,7 @@ export default function LoginPage() {
             </label>
             {error && (
               <p className="mb-4 rounded-md border border-[#e8c9a8] bg-warning-bg px-3.5 py-3 text-[13.5px] leading-relaxed text-warning">
-                이메일 또는 비밀번호가 맞지 않습니다. (오류 상태 예시)
+                이메일 또는 비밀번호가 맞지 않습니다.
                 {!/invalid login credentials/i.test(error) && (
                   <span className="mt-1 block text-[12px] opacity-80">{error}</span>
                 )}
@@ -83,13 +83,10 @@ export default function LoginPage() {
               로그인
             </button>
           </form>
-          <p className="mt-6 text-center text-[13.5px] text-muted">
-            Supabase Auth · 운영자 1인
-          </p>
         </div>
       </main>
 
-      <footer className="px-6 pb-6 text-[13px] text-muted">IMS v1.8</footer>
+      <footer className="px-6 pb-6 text-[13px] text-muted">IMS</footer>
     </div>
   );
 }

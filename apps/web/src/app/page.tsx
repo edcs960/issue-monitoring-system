@@ -112,7 +112,7 @@ export default async function DashboardPage() {
       <div className="page-head">
         <div>
           <p className="eyebrow">
-            UI-01 · {todayKst()} {nowKstHHMM()} KST
+            {todayKst()} {nowKstHHMM()} KST
           </p>
           <h1>실시간 순위</h1>
         </div>
@@ -146,7 +146,7 @@ export default async function DashboardPage() {
           <div className="mt-1 text-[30px] font-extrabold leading-none tracking-[-0.02em] tabular-nums">
             {queuedCount}
           </div>
-          <div className="mt-1.5 text-[12.5px] text-muted">어사이드 Routine 지터 5–15분</div>
+          <div className="mt-1.5 text-[12.5px] text-muted">발행 간격 5–15분</div>
         </div>
         <div className="hidden bg-surface px-5 py-4 md:block">
           <div className="text-[12.5px] font-semibold text-muted">마지막 속보 체크</div>

@@ -73,13 +73,13 @@ export default async function PublishPage() {
       <div className="page-head">
         <div>
           <p className="eyebrow">
-            UI-03 · NEW → RANKED → QUEUED → WRITING → PUBLISHING → PUBLISHED
+            수집 → 순위 산정 → 발행 대기 → 작성 → 발행 중 → 발행 완료
           </p>
           <h1>발행 큐·이력</h1>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
           <span className="inline-flex whitespace-nowrap rounded-md border border-line bg-surface px-2.5 py-1.5 text-[12.5px] font-bold text-ink-soft">
-            시간당 최대 {hourlyCap}개 · 지터 5–15분
+            시간당 최대 {hourlyCap}개 · 발행 간격 5–15분
           </span>
           <ClearQueueButton queuedCount={queuedCount} />
           <KillSwitch paused={configMap.publish_paused === true} />
@@ -120,8 +120,8 @@ export default async function PublishPage() {
           <div className="py-10 text-center">
             <p className="text-[15px] font-bold">발행 큐가 비어 있습니다</p>
             <p className="mx-auto mt-2 max-w-[440px] text-[13.5px] leading-relaxed text-muted">
-              1위·60점 이상 후보나 속보가 생기면 여기에 쌓이고, 어사이드
-              Routine이 차례로 발행합니다.
+              1위·60점 이상 후보나 속보가 생기면 여기에 쌓이고, 차례로
+              발행됩니다.
             </p>
             <Link href="/" className="btn mt-5 inline-flex no-underline">
               실시간 순위 보기
@@ -194,9 +194,9 @@ export default async function PublishPage() {
       </div>
 
       <p className="mt-5 text-[13px] leading-relaxed text-muted">
-        API-13으로 URL이 보고되어야 PUBLISHED로 바뀝니다. 3회 실패한 작업은
-        FAILED로 두고 자동 재발행하지 않습니다. 잘못 발행한 글은 9.5 롤백
-        절차로 30분 안에 비공개 또는 삭제합니다.
+        발행한 글 주소를 알려줘야 완료로 바뀝니다. 3번 실패한 작업은 그대로
+        두고 자동으로 다시 발행하지 않습니다. 잘못 발행한 글은 30분 안에
+        비공개 또는 삭제합니다.
       </p>
     </>
   );

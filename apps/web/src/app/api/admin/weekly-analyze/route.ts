@@ -24,7 +24,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(
       {
         error: error.message,
-        hint: 'Edge Function 미배포 또는 호출 실패일 수 있습니다. Supabase Vault 시크릿과 Edge Functions 배포 상태를 확인하세요.',
+        hint: '분석 기능이 아직 준비되지 않았거나 호출에 실패했을 수 있습니다. 분석 기능의 배포 상태를 확인하세요.',
       },
       { status: 500 },
     );

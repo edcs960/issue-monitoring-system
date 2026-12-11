@@ -147,7 +147,7 @@ export function describeCron(schedule: string): string {
   ) {
     return `매월 ${Number(dom)}일 ${Number(hour)}시 ${pad(Number(min))}분 (UTC)`;
   }
-  return 'cron 표현식대로 실행 (UTC 기준)';
+  return '설정한 대로 실행합니다 (UTC 기준)';
 }
 
 /**
