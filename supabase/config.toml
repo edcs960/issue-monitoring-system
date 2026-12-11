@@ -1,0 +1,27 @@
+# Supabase project config (local CLI). Project ref: beobyucsielnroupjodx
+project_id = "beobyucsielnroupjodx"
+
+[api]
+enabled = true
+port = 54321
+schemas = ["public", "graphql_public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
+
+[db]
+port = 54322
+
+[studio]
+enabled = true
+port = 54323
+
+[functions.collect]
+verify_jwt = false
+[functions.score-rank]
+verify_jwt = false
+[functions.breaking-check]
+verify_jwt = false
+[functions.publish-decide]
+verify_jwt = false
+[functions.weekly-analyze]
+verify_jwt = false

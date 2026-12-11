@@ -1,0 +1,78 @@
+// UI-03 발행 큐·이력. 일반 1위/속보 작업, 60점 미만 보류·빈 슬롯,
+// 제외·실패 사유, 글 URL, 일시중지 스위치.
+// 발행 자체는 어사이드 Routine이 큐 API를 읽어 수행하고, 결과는
+// POST /api/publish-jobs/{id}/complete 로 되돌려받는다.
+import { createClient } from '@/lib/supabase/server';
+import KillSwitch from '@/components/KillSwitch';
+import type { PublishJob } from '@/lib/types';
+
+export const dynamic = 'force-dynamic';
+
+export default async function PublishPage() {
+  const supabase = createClient();
+  const { data: jobs } = await supabase
+    .from('publish_job')
+    .select('*, candidate:issue_candidate(keyword, category, score)')
+    .order('created_at', { ascending: false })
+    .limit(100);
+  const { data: config } = await supabase
+    .from('config')
+    .select('config_value')
+    .eq('config_key', 'publish_paused')
+    .single();
+
+  const list = (jobs ?? []) as PublishJob[];
+
+  return (
+    <>
+      <h1>발행 큐·이력</h1>
+      <div className="card">
+        <KillSwitch paused={config?.config_value === true} />
+        <p className="empty">
+          발행은 어사이드 Routine이 큐를 읽어 네이버 블로그에 올린다.
+          어사이드는 작업을 가져갈 때 claim, 끝나면 complete API로 결과를 보고한다.
+        </p>
+      </div>
+      <div className="card">
+        {list.length === 0 ? (
+          <p className="empty">발행 작업이 없습니다.</p>
+        ) : (
+          <table>
+            <thead>
+              <tr>
+                <th>작업</th>
+                <th>구분</th>
+                <th>상태</th>
+                <th>초안 제목</th>
+                <th>결과 URL / 사유</th>
+                <th>시도</th>
+              </tr>
+            </thead>
+            <tbody>
+              {list.map((j) => (
+                <tr key={j.job_id}>
+                  <td>
+                    #{j.job_id} · {j.candidate?.keyword ?? j.candidate_id}
+                  </td>
+                  <td>{j.job_type}</td>
+                  <td>{j.status}</td>
+                  <td>{j.draft_title ?? '—'}</td>
+                  <td>
+                    {j.result_url ? (
+                      <a href={j.result_url} target="_blank" rel="noreferrer">
+                        {j.result_url}
+                      </a>
+                    ) : (
+                      j.error_message ?? '—'
+                    )}
+                  </td>
+                  <td>{j.attempts}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+    </>
+  );
+}

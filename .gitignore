@@ -1,0 +1,32 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.*
+
+# Build outputs
+.next/
+out/
+dist/
+build/
+
+# Env / secrets — never commit real keys
+.env
+.env.local
+.env.*.local
+!.env.example
+apps/web/.env
+apps/web/.env.local
+apps/web/.env.*.local
+!apps/web/.env.example
+
+# Vercel / Supabase local state
+.vercel
+supabase/.temp/
+supabase/.branches/
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.log
