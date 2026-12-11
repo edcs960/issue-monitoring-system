@@ -111,11 +111,12 @@ export default async function SourcesPage() {
       </div>
 
       <div className="card">
-        <h2>구글 트렌드 없이 속보 판정하기</h2>
+        <h2>키워드 급상승으로 속보 판정하기</h2>
         <p className="text-[14px] leading-relaxed text-ink-soft">
-          구글 트렌드 수집이 막혀 있어, 속보는 네이버 속보 표시와 30분 내 주요
-          매체 3곳 동시 보도로 판정합니다. 유료 트렌드 API는 비용·약관을
-          검토한 뒤 승인이 필요합니다.
+          구글 트렌드 수집이 막혀 있어, 속보 급상승은 네이트 실시간 검색어
+          신규 진입·3계단 이상 상승 또는 네이버 데이터랩 검색량 급등(전일
+          대비 +50% 이상)으로 판정합니다. 네이버 속보 표시와 30분 내 주요
+          매체 3곳 동시 보도 기준은 그대로입니다.
         </p>
       </div>
 
@@ -128,11 +129,12 @@ export default async function SourcesPage() {
         </div>
         {list.length === 0 ? (
           <p className="text-sm text-muted">
-            등록된 소스가 없습니다. 소스 목록을 적용하면 11개 소스(구글
-            트렌드, 네이버 숏텐츠, 네이버 뉴스 많이 본 뉴스, 네이버 데이터랩,
-            유튜브 인기 급상승, 디마툴즈·트렌드위젯, GitHub Trending, MCP 서버
-            디렉터리, 모델·API 릴리스 노트, 기술 블로그·커뮤니티, Product
-            Hunt)가 등록됩니다.
+            등록된 소스가 없습니다. 소스 목록을 적용하면 13개 소스(네이버
+            숏텐츠, 네이버 뉴스 많이 본 뉴스, 네이버 데이터랩, 네이버 뉴스
+            검색, 다음 검색, 네이트 실시간 검색어, 유튜브 인기 급상승,
+            디마툴즈·트렌드위젯, GitHub Trending, MCP 서버 디렉터리, 모델·API
+            릴리스 노트, 기술 블로그·커뮤니티, Product Hunt)가 등록됩니다.
+            구글 트렌드는 수집이 막혀 있어 등록되지 않습니다.
           </p>
         ) : (
           <div className="table-scroll">
