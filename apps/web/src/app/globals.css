@@ -128,27 +128,18 @@
 }
 
 @layer components {
-  /* ---------- Header / nav ---------- */
+  /* ---------- Page header (mockup UI-01~06 eyebrow + title row) ---------- */
 
-  header.site {
-    @apply sticky top-0 z-20 border-b border-line bg-surface;
+  .eyebrow {
+    @apply mb-1 font-mono text-xs text-muted;
   }
 
-  header.site nav {
-    @apply flex flex-wrap items-stretch gap-1 self-stretch;
+  .page-head {
+    @apply mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b border-line pb-5;
   }
 
-  header.site nav a {
-    @apply flex items-center border-b-2 border-transparent px-2.5 text-[13.5px] font-semibold text-muted no-underline;
-    transition: color 0.15s;
-  }
-
-  header.site nav a:hover {
-    @apply text-ink;
-  }
-
-  header.site nav a.active {
-    @apply border-b-ink text-ink;
+  .page-head h1 {
+    @apply m-0 border-b-0 p-0 text-[28px] leading-[1.2];
   }
 
   /* ---------- Cards / panels ---------- */
@@ -344,18 +335,12 @@
 }
 
 /* ---------- Responsive ---------- */
+/* main/h1 패딩·크기는 레이아웃의 Tailwind 클래스가 맡는다 (여기서 덮지 않는다).
+   unlayered 규칙이 layered 유틸리티를 이기므로, main/h1 규칙을 두지 않는다. */
 
 @media (width <= 720px) {
-  main {
-    padding: 20px 16px 48px;
-  }
-
-  header.site nav a {
-    padding: 6px 8px;
-  }
-
-  h1 {
-    font-size: 21px;
+  .page-head h1 {
+    font-size: 24px;
   }
 
   .kv {

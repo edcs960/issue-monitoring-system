@@ -56,9 +56,9 @@ post / publish_job 이력 기록 ──▶ 주간 분석
 apps/web/                  Next.js 대시보드·관리자 메뉴
   src/app/                 UI-01 대시보드, UI-02 후보 상세, UI-03 발행 큐·이력,
                            UI-04 주간 분석, UI-05 소스 상태, UI-06 관리자 메뉴, 로그인
-  src/app/api/             API-01~API-12 + API-13(발행 콜백) + API-14/15(스케줄 관리) + API-16(설정 복원) + 발행 재시도·큐 비우기·지금 수집 실행 (관리자 인증 필수)
-  src/lib/                 Supabase 클라이언트, 타입, 카테고리, 스코어링(v1.6 5.2절)
-  src/components/          카테고리 열, 속보 배너, 킬 스위치
+  src/app/api/             API-01~API-12 + API-13(발행 콜백) + API-14/15(스케줄 관리) + API-16(설정 복원) + API-17(주간 분석 실행) + 소스 on/off·발행 재시도·큐 비우기·지금 수집 실행 (관리자 인증 필수)
+  src/lib/                 Supabase 클라이언트, 타입, 카테고리, 스코어링(v1.6 5.2절)·점수 가중치·시간(KST)·소스 상태 분류
+  src/components/          AppShell(사이드바·모바일 탭바), 카테고리 열, 속보 배너, 킬 스위치, 스케줄 관리, 점수 가중치 편집기, 소스 토글
 supabase/
   migrations/              0001 스키마(11개 테이블) · 0002 소스 시드 · 0003 설정 기본값 · 0004 pg_cron · 0005 스케줄 관리 함수
   functions/               Edge Functions: collect, score-rank, breaking-check,
@@ -161,8 +161,38 @@ supabase secrets set YOUTUBE_API_KEY=... NAVER_CLIENT_ID=... NAVER_CLIENT_SECRET
   발행 설정(config 값)과는 별개다.
 - 점수: 100점 만점 = 신선도 30 + 상승세 30 + 카테고리 적합도 20 + 포화도 역점수 20.
   계산식은 `apps/web/src/lib/scoring.ts`와 `supabase/functions/_shared/scoring.ts` 참조.
+  가중치는 config의 `score_weights`(기본)·`category_score_weights`(카테고리별)로
+  바꾸며, 관리자 메뉴(UI-06) 슬라이더·표에서 조절한다. 합계 100%여야 저장되고,
+  카테고리별 가중치가 기본 가중치보다 우선한다. score-rank는 적용한 가중치를
+  `score_detail.inputs`에 기록한다. 기존 `category_weights`(0–3배 배율)는 다른
+  개념이라 건드리지 않았다.
+
+## 대시보드 디자인 (2026-12-11, v3 목업 적용)
+
+- 디자인 목업 v3(화면 디자인 v1.8) 기준으로 앱 셸·UI-01~06·로그인·빈 상태·
+  모바일을 다시 만들었다. 목업은 참고용이라, 목업과 실제 시스템이 사실(스케줄·
+  개수·상태)에서 다르면 실제 시스템이 이긴다. 샘플 제목·점수·수치는 넣지 않았다.
+- 고정 왼쪽 사이드바(01 실시간 순위, 02 후보 상세, 03 발행 큐·이력, 04 주간 분석,
+  05 소스 상태, 06 관리자 메뉴)와 하단 자동 발행 상태 카드, 모바일 하단 탭바
+  (순위 / 발행 큐 / 분석 / 설정), 모바일 UI-01 카테고리 탭. 따뜻한 종이 배경,
+  흰 카드, 얇은 경계선, 검정에 가까운 텍스트·버튼, 딥 틸 강조색만 사용한다.
+  그라데이션·무지개 카테고리 색·필 배지 남발은 쓰지 않는다.
+- UI-01은 실제 통계(이번 시간 발행, 발행 큐 대기, 마지막 속보 체크, 소스 정상 수)와
+  5개 카테고리 순위를 보여주고, 속보 배너는 속보가 있을 때만 뜬다. UI-04 주간 분석은
+  실제 weekly_analysis·post 데이터만 보여주고, 미집계는 &lsquo;미집계&rsquo;·&lsquo;확인 필요&rsquo;로
+  표시한다. UI-05 소스 상태는 collect_log·source.last_error 기준으로 정상·제한·
+  키 미설정을 나눈다.
 
 ## 운영자 기능 (목업 UI-01~06 반영)
+
+- **점수 가중치 (UI-06)**: 기본 가중치 슬라이더와 카테고리별 가중치 표.
+  `PUT /api/admin/config` (API-11)가 `score_weights`·`category_score_weights`를
+  저장한다. 합계 100%가 아니면 저장되지 않고, 변경은 config_history에 기록된다.
+- **소스 on/off (UI-05)**: 소스별 토글. `PATCH /api/sources/[id]`가 `source.enabled`를
+  바꾼다. 수집은 `source.enabled`와 `config.source_enabled` 둘 다 켜져 있을 때만 돈다.
+- **주간 분석 실행 (UI-04)**: &lsquo;주간 분석 실행&rsquo; 버튼. `POST /api/admin/weekly-analyze`
+  (API-17)가 pg_net으로 weekly-analyze Edge Function 호출을 요청한다. 비동기라
+  성공 응답은 &lsquo;요청 접수&rsquo;이며 실제 결과는 weekly_analysis에서 확인한다.
 
 - **설정 복원 (UI-06 변경 이력)**: 이력 행마다 &lsquo;이 값으로 복원&rsquo; 링크.
   `POST /api/admin/config/restore` (API-16, 관리자 인증 필수)가 이전값을

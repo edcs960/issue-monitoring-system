@@ -9,10 +9,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   cronToKstLabel,
+  cronToShortKstLabel,
   describeCron,
   isValidCronExpression,
   type CronJobRow,
 } from '@/lib/cron';
+import ToggleSwitch from '@/components/ToggleSwitch';
 
 type JobView = CronJobRow & {
   label: string;
@@ -23,21 +25,26 @@ type JobView = CronJobRow & {
 function lastRunLabel(job: JobView): string {
   if (!job.exists) return '잡 없음 (0004 미적용)';
   if (!job.last_run_at) return '아직 실행 기록 없음';
+  const time = new Date(job.last_run_at).toLocaleTimeString('ko-KR', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+    timeZone: 'Asia/Seoul',
+  });
   const status =
     job.last_run_status === 'succeeded'
       ? '성공'
       : job.last_run_status === 'failed'
         ? '실패'
         : (job.last_run_status ?? '');
-  const duration =
-    job.last_run_duration_ms !== null ? ` · ${job.last_run_duration_ms}ms` : '';
-  return `${new Date(job.last_run_at).toLocaleString('ko-KR')} (${status}${duration})`;
+  return `${time} ${status}`.trim();
 }
 
 export default function ScheduleManager() {
   const [jobs, setJobs] = useState<JobView[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [migrationPending, setMigrationPending] = useState(false);
+  const [editing, setEditing] = useState<string | null>(null);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -55,6 +62,7 @@ export default function ScheduleManager() {
     }
     setJobs(body.jobs as JobView[]);
     setDrafts({});
+    setEditing(null);
   }, []);
 
   useEffect(() => {
@@ -101,10 +109,11 @@ export default function ScheduleManager() {
 
   return (
     <div className="card">
-      <h2>스케줄 실행 시간 관리</h2>
+      <h2>DB 스케줄 실행 시간</h2>
+      <p className="mb-1 text-right text-xs text-muted">API-14/15 · 마이그레이션 0005 적용됨</p>
       <p className="text-sm text-muted">
-        배치 잡이 실제로 몇 시에 도는지(UTC 기준 cron)를 정합니다. 위쪽
-        &lsquo;발행 설정&rsquo;의 주기·횟수·점수 값과는 별개입니다.
+        실행 시점만 바꾸며 위 설정값과는 별개입니다. 수정 시 평문 미리보기와
+        확인 다이얼로그를 거칩니다.
       </p>
       <p className="text-sm text-muted">
         참고: Edge Functions가 아직 배포되지 않아 예약 실행이 실패할 수 있습니다.
@@ -118,107 +127,117 @@ export default function ScheduleManager() {
             : `불러오기 실패: ${error}`}
         </p>
       )}
-      {notice && <p>{notice}</p>}
+      {notice && <p className="mt-2 text-sm text-accent-ink">{notice}</p>}
 
       {jobs === null && !error ? (
-        <p className="text-sm text-muted">스케줄을 불러오는 중입니다…</p>
+        <p className="mt-3 text-sm text-muted">스케줄을 불러오는 중입니다…</p>
       ) : jobs ? (
-        <div className="table-scroll">
-        <table>
-          <thead>
-            <tr>
-              <th>작업</th>
-              <th>현재 스케줄 (UTC)</th>
-              <th>상태</th>
-              <th>마지막 실행</th>
-              <th>변경</th>
-            </tr>
-          </thead>
-          <tbody>
-            {jobs.map((job) => {
-              const draft = drafts[job.jobname] ?? job.schedule;
-              const valid = isValidCronExpression(draft);
-              const changed = draft.trim() !== job.schedule;
-              const kst = cronToKstLabel(job.schedule);
-              return (
-                <tr key={job.jobname}>
-                  <td>
-                    <span className="font-[650]">{job.label}</span>
-                    <span className="mt-0.5 block text-xs text-muted">
-                      {job.jobname}
-                    </span>
-                    <span className="mt-0.5 block text-xs text-muted">
-                      {job.description}
-                    </span>
-                  </td>
-                  <td>
-                    <code>{job.schedule}</code>
-                    <span className="mt-0.5 block text-xs text-muted">
-                      {describeCron(job.schedule)}
-                    </span>
-                    {kst && (
+        <div className="table-scroll mt-3">
+          <table>
+            <thead>
+              <tr>
+                <th>잡</th>
+                <th>UTC cron</th>
+                <th>KST</th>
+                <th>최근 실행</th>
+                <th>수정 · 활성화</th>
+              </tr>
+            </thead>
+            <tbody>
+              {jobs.map((job) => {
+                const draft = drafts[job.jobname] ?? job.schedule;
+                const valid = isValidCronExpression(draft);
+                const changed = draft.trim() !== job.schedule;
+                const isEditing = editing === job.jobname;
+                return (
+                  <tr key={job.jobname}>
+                    <td>
+                      <span className="font-[650]">{job.label}</span>
                       <span className="mt-0.5 block text-xs text-muted">
-                        {kst}
+                        {job.description}
                       </span>
-                    )}
-                  </td>
-                  <td>
-                    {job.active ? (
-                      <span className="inline whitespace-nowrap text-[11px] font-[750] leading-none tracking-[0.06em] text-success">
-                        활성
+                    </td>
+                    <td>
+                      <code>{job.schedule}</code>
+                      {isEditing && (
+                        <span className="mt-1.5 block">
+                          <input
+                            value={draft}
+                            disabled={!job.exists || busy !== null}
+                            onChange={(e) =>
+                              setDrafts((d) => ({ ...d, [job.jobname]: e.target.value }))
+                            }
+                            placeholder="예: */10 * * * *"
+                            aria-label={`${job.label} 스케줄`}
+                            className="m-0 w-[180px] px-2.5 py-1.5 font-mono text-[13px]"
+                          />
+                          <span className="mt-0.5 block text-xs text-muted">
+                            {draft.trim() !== ''
+                              ? valid
+                                ? describeCron(draft)
+                                : '형식이 잘못되었습니다 (5필드 cron)'
+                              : ''}
+                          </span>
+                          <span className="mt-1.5 flex gap-2">
+                            <button
+                              type="button"
+                              className="btn btn-primary"
+                              disabled={
+                                !job.exists || !valid || !changed || busy !== null
+                              }
+                              onClick={() => apply(job, { schedule: draft.trim() })}
+                            >
+                              {busy === job.jobname ? '적용 중…' : '적용'}
+                            </button>
+                            <button
+                              type="button"
+                              className="btn"
+                              disabled={busy !== null}
+                              onClick={() => {
+                                setEditing(null);
+                                setDrafts((d) => ({ ...d, [job.jobname]: job.schedule }));
+                              }}
+                            >
+                              취소
+                            </button>
+                          </span>
+                        </span>
+                      )}
+                    </td>
+                    <td className="whitespace-nowrap">
+                      {cronToShortKstLabel(job.schedule) ??
+                        cronToKstLabel(job.schedule) ??
+                        '—'}
+                    </td>
+                    <td className="whitespace-nowrap">{lastRunLabel(job)}</td>
+                    <td>
+                      <span className="flex items-center gap-3">
+                        {!isEditing && (
+                          <button
+                            type="button"
+                            className="font-semibold text-accent-ink underline underline-offset-2"
+                            disabled={!job.exists || busy !== null}
+                            onClick={() => {
+                              setEditing(job.jobname);
+                              setDrafts((d) => ({ ...d, [job.jobname]: job.schedule }));
+                            }}
+                          >
+                            수정
+                          </button>
+                        )}
+                        <ToggleSwitch
+                          on={job.active}
+                          disabled={!job.exists || busy !== null}
+                          onToggle={() => apply(job, { active: !job.active })}
+                          label={`${job.label} ${job.active ? '비활성화' : '활성화'}`}
+                        />
                       </span>
-                    ) : (
-                      <span className="inline whitespace-nowrap text-[11px] font-[750] leading-none tracking-[0.06em] text-muted">
-                        중지됨
-                      </span>
-                    )}
-                  </td>
-                  <td>
-                    <span className="mt-0.5 block text-xs text-muted">
-                      {lastRunLabel(job)}
-                    </span>
-                  </td>
-                  <td>
-                    <input
-                      value={draft}
-                      disabled={!job.exists || busy !== null}
-                      onChange={(e) =>
-                        setDrafts((d) => ({ ...d, [job.jobname]: e.target.value }))
-                      }
-                      placeholder="예: */10 * * * *"
-                      aria-label={`${job.label} 스케줄`}
-                    />
-                    {draft.trim() !== '' && (
-                      <span className="mt-0.5 block text-xs text-muted">
-                        {valid ? describeCron(draft) : '형식이 잘못되었습니다 (5필드 cron)'}
-                      </span>
-                    )}
-                    <div>
-                      <button
-                        type="button"
-                        className="btn btn-primary"
-                        disabled={
-                          !job.exists || !valid || !changed || busy !== null
-                        }
-                        onClick={() => apply(job, { schedule: draft.trim() })}
-                      >
-                        {busy === job.jobname ? '적용 중…' : '스케줄 적용'}
-                      </button>{' '}
-                      <button
-                        type="button"
-                        className="btn"
-                        disabled={!job.exists || busy !== null}
-                        onClick={() => apply(job, { active: !job.active })}
-                      >
-                        {job.active ? '비활성화' : '활성화'}
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
         </div>
       ) : null}
     </div>

@@ -181,6 +181,41 @@ export function cronToKstLabel(schedule: string): string | null {
   return `KST ${time}`;
 }
 
+/**
+ * cron 스케줄을 목업(UI-06) 스타일의 짧은 KST 표시로 바꾼다.
+ * 예: 10분마다, 매시 5분, 매시 정각, 월 09:00, 매일 03:00, 일 04:00.
+ * 변환할 수 없는 패턴이면 null을 돌려준다.
+ */
+export function cronToShortKstLabel(schedule: string): string | null {
+  if (!isValidCronExpression(schedule)) return null;
+  const [min, hour, dom, , dow] = schedule.trim().split(/\s+/);
+
+  // 간격형 (매 N분마다) — KST에서도 간격이 같다.
+  if (min.startsWith('*/') && hour === '*' && dom === '*' && dow === '*') {
+    return `${Number(min.slice(2))}분마다`;
+  }
+  // 매시간 고정 분.
+  if (/^\d+$/.test(min) && hour === '*' && dom === '*' && dow === '*') {
+    const m = Number(min);
+    return m === 0 ? '매시 정각' : `매시 ${m}분`;
+  }
+  if (!/^\d+$/.test(min) || !/^\d+$/.test(hour)) return null;
+  // 고정 시각은 UTC+9로 변환한다.
+  const kstHour = (Number(hour) + 9) % 24;
+  const dayShift = Number(hour) + 9 >= 24 ? 1 : 0;
+  const time = `${pad(kstHour)}:${pad(Number(min))}`;
+  if (/^\d+$/.test(dow) && dom === '*') {
+    return `${KOREAN_DOW[(Number(dow) + dayShift) % 7]} ${time}`;
+  }
+  if (dom === '*' && dow === '*') {
+    return `매일 ${time}`;
+  }
+  if (/^\d+$/.test(dom) && dow === '*') {
+    return `매월 ${Number(dom) + dayShift}일 ${time}`;
+  }
+  return time;
+}
+
 export type CronJobRow = {
   jobname: string;
   schedule: string;

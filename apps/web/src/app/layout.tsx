@@ -1,38 +1,51 @@
-import Link from 'next/link';
 import './globals.css';
-import SiteNav from '@/components/SiteNav';
+import AppShell from '@/components/AppShell';
+import { createClient } from '@/lib/supabase/server';
 
 export const metadata = {
   title: '실시간 이슈 모니터링',
   description: '카테고리별 실시간 순위 · 발행 큐 · 주간 분석 대시보드',
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const supabase = createClient();
+  // 사이드바 하단 상태 카드용 운영 설정 (읽기 실패 시 기본값).
+  const { data: configRows } = await supabase
+    .from('config')
+    .select('config_key, config_value')
+    .in('config_key', ['operating_start', 'operating_end', 'publish_paused']);
+  const config: Record<string, unknown> = {};
+  for (const row of configRows ?? []) config[row.config_key] = row.config_value;
+  const operatingStart =
+    typeof config.operating_start === 'string' ? config.operating_start : '07:00';
+  const operatingEnd =
+    typeof config.operating_end === 'string' ? config.operating_end : '23:00';
+  const publishPaused = config.publish_paused === true;
+
+  // '02 후보 상세' 내비 대상: 현재 최상위 후보 (없으면 사이드바에서 홈으로 연결).
+  const { data: top } = await supabase
+    .from('issue_candidate')
+    .select('candidate_id')
+    .in('status', ['NEW', 'RANKED', 'QUEUED'])
+    .order('score', { ascending: false })
+    .limit(1)
+    .single();
+
   return (
     <html lang="ko">
       <body>
-        <header className="site">
-          <div className="mx-auto flex h-14 max-w-[1280px] items-center gap-7 px-6 max-[720px]:h-auto max-[720px]:min-h-14 max-[720px]:flex-wrap max-[720px]:gap-3 max-[720px]:px-4 max-[720px]:py-2">
-            <Link
-              href="/"
-              className="flex items-center gap-2.5 whitespace-nowrap text-[15px] font-[750] tracking-[-0.02em] no-underline"
-            >
-              <span
-                className="inline-flex h-[26px] w-[26px] items-center justify-center rounded-md bg-ink text-[13px] font-extrabold text-white"
-                aria-hidden="true"
-              >
-                이
-              </span>
-              실시간 이슈 모니터링
-            </Link>
-            <SiteNav />
-          </div>
-        </header>
-        <main>{children}</main>
+        <AppShell
+          topCandidateId={top?.candidate_id ?? null}
+          operatingStart={operatingStart}
+          operatingEnd={operatingEnd}
+          publishPaused={publishPaused}
+        >
+          {children}
+        </AppShell>
       </body>
     </html>
   );
