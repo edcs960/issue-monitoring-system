@@ -1,10 +1,12 @@
-// breaking-check — 속보 판정 Edge Function (SI v1.7 5.3).
+// breaking-check — 속보 판정 Edge Function (SI v1.9 5.3).
 // 기본 10분마다 핵심 소스 신호를 보고, 속보 3개 기준 중 하나라도 충족하고
 // 사실 확인이 된 경우에만 긴급도 S로 판정하고 속보 발행 작업을 만든다.
 //
 // 속보 기준 (하나라도 충족 + 사실 확인):
 // (1) 네이버 뉴스 속보·긴급 표시 — naver_news_mostread 신호의 breaking 플래그
-// (2) 구글 트렌드 1시간 내 급상승·상위권 진입 — surge 플래그 + 5위 이내
+// (2) 키워드 급상승 — (2a) 네이트 실시간 검색어 신규 진입·3계단 이상 상승,
+//     또는 (2b) 네이버 데이터랩 검색량 급등 (전일 대비 +50% 이상).
+//     구글 트렌드 급상승 기준은 v1.9에서 빠졌다 (비공식 API 404, 우회 수집 제외).
 // (3) 30분 안에 주요 매체 3곳 이상 동시 보도 — source_count >= 3
 // 사실 확인: 2개 이상 소스에서 확인되거나, 속보 플래시가 있는 주요 매체 원본.
 // 제외·보류: 미확인 루머, 사망·재난·미성년 관련 미확인 이슈, 단일 출처만 있는 경우.
@@ -20,6 +22,7 @@ import {
 } from '../_shared/supabase.ts';
 import { buildDraft, type DraftSource } from '../_shared/draft.ts';
 import { RUMOR_KEYWORDS } from '../_shared/classify.ts';
+import { detectBreakingCriterion } from '../_shared/breaking.ts';
 
 Deno.serve(async (_req) => {
   const supabase = createServiceClient();
@@ -62,15 +65,11 @@ Deno.serve(async (_req) => {
     const hasBreakingFlag = signals.some(
       (s) => s.source_id === 'naver_news_mostread' && s.raw_payload?.breaking === true,
     );
-    const hasSurge = signals.some(
-      (s) => s.source_id === 'google_trends' && s.raw_payload?.surge === true,
-    );
     const multiSource3 = (c.source_count ?? 0) >= 3;
 
-    let criterion: string | null = null;
-    if (hasBreakingFlag) criterion = '네이버 뉴스 속보·긴급 표시';
-    else if (hasSurge) criterion = '구글 트렌드 1시간 내 급상승·상위권 진입';
-    else if (multiSource3) criterion = '30분 내 3곳 이상 소스 동시 확인';
+    // 기준 (1)·(2)는 _shared/breaking.ts에서, (3)은 source_count로 판정한다.
+    let criterion: string | null = detectBreakingCriterion(signals);
+    if (!criterion && multiSource3) criterion = '30분 내 3곳 이상 소스 동시 확인';
     if (!criterion) continue;
 
     // 사실 확인: 2개 이상 소스 확인 또는 속보 플래시가 있는 주요 매체 원본.

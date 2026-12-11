@@ -49,6 +49,20 @@ export async function fetchText(url: string, opts: FetchOptions = {}): Promise<s
   return await res.text();
 }
 
+/**
+ * EUC-KR 등 UTF-8이 아닌 응답을 지정 인코딩으로 디코딩한다.
+ * (네이트 실시간 검색어 JSON은 EUC-KR로 내려온다.)
+ */
+export async function fetchTextWithEncoding(
+  url: string,
+  encoding: string,
+  opts: FetchOptions = {},
+): Promise<string> {
+  const res = await fetchWithRetry(url, opts);
+  const buf = await res.arrayBuffer();
+  return new TextDecoder(encoding).decode(buf);
+}
+
 export async function fetchJson<T>(url: string, opts: FetchOptions = {}): Promise<T> {
   const res = await fetchWithRetry(url, opts);
   return (await res.json()) as T;

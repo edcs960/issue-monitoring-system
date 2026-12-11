@@ -6,8 +6,9 @@
 //
 // 수집 원칙 (SI 4장·10.2): 제목·링크·순위만 수집하고 본문은 복제하지 않는다.
 // 각 소스의 이용약관·robots를 지키고, 우회 수집은 하지 않는다.
-// 키가 필요한 소스(YouTube·DataLab·Product Hunt)는 Edge Function 시크릿에서
-// 읽는다. 키가 없으면 해당 소스만 실패로 기록하고 나머지는 계속 돈다.
+// 키가 필요한 소스(YouTube·DataLab·Product Hunt·네이버 뉴스 검색·다음 검색)는
+// Edge Function 시크릿에서 읽는다. 키가 없으면 해당 소스만 실패로 기록하고
+// 나머지는 계속 돈다. 네이트 실시간 검색어는 키가 필요 없다.
 import { createServiceClient, getConfig, jsonResponse } from '../_shared/supabase.ts';
 import { COLLECTORS, type CollectorContext } from '../_shared/collectors.ts';
 import { mergeSignals } from '../_shared/normalize.ts';

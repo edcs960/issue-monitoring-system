@@ -10,6 +10,9 @@ import {
   parseYoutubeTrending,
   parseProductHuntJson,
   parseNaverShortsHtml,
+  parseNateLiveKeywords,
+  parseNaverNewsSearch,
+  parseDaumWebSearch,
 } from './collectors.ts';
 import { parseFeed, recentItems } from './rss.ts';
 
@@ -187,4 +190,93 @@ Deno.test('parseFeed: 엔티티 디코딩', () => {
   const items = parseFeed(`<rss><channel><item><title>Tom &amp; Jerry</title><link>https://x.co</link></item></channel></rss>`);
   assertEquals(items[0].title, 'Tom & Jerry');
   assert(items[0].link.length > 0);
+});
+
+// --- v1.9 키워드 트렌드 수집기 (TC-15) ---
+
+Deno.test('parseNateLiveKeywords: 10위 JSON 파싱, 신규·급상승 surge', () => {
+  // 실제 네이트 응답 형식을 본뜬 픽스처: [순위, 표시 문구, 기호, 변동폭, 짧은 키워드]
+  const text = JSON.stringify([
+    ['1', '헌재 조희대 탄핵심판 시작', 'S', '0', '헌재 조희대 탄핵심판'],
+    ['2', '안세영, 73승 2패에도 탈락', '+', '4', '안세영'],
+    ['3', '약수역 사고 사망', 'N', '0', '약수역 사고 사망'],
+    ['4', '한준호 청문회와 비전', '-', '1', '한준호'],
+  ]);
+  const signals = parseNateLiveKeywords(text);
+  assertEquals(signals.length, 4);
+  // 짧은 키워드를 keyword로 쓴다.
+  assertEquals(signals[0].keyword, '헌재 조희대 탄핵심판');
+  assertEquals(signals[0].rankValue, 1);
+  assertEquals(signals[0].rawPayload?.surge, false);
+  // 4계단 상승 → surge
+  assertEquals(signals[1].keyword, '안세영');
+  assertEquals(signals[1].rawPayload?.surge, true);
+  assertEquals(signals[1].rawPayload?.rankChange, 4);
+  // 신규 진입 → surge
+  assertEquals(signals[2].rawPayload?.surge, true);
+  assertEquals(signals[2].rawPayload?.nateFlag, 'N');
+  // 하락 → surge 아님
+  assertEquals(signals[3].rawPayload?.surge, false);
+  // 출처는 네이트 뉴스 검색 링크
+  assert(signals[0].sourceUrl?.startsWith('https://news.nate.com/search?q='));
+});
+
+Deno.test('parseNateLiveKeywords: 깨진 JSON·빈 배열은 빈 결과', () => {
+  assertEquals(parseNateLiveKeywords('not json'), []);
+  assertEquals(parseNateLiveKeywords(''), []);
+  assertEquals(parseNateLiveKeywords('[]'), []);
+  assertEquals(parseNateLiveKeywords('{"a":1}'), []);
+});
+
+Deno.test('parseNaverNewsSearch: 제목 <b> 태그 제거, 원문 링크, total', () => {
+  const json = {
+    total: 1234,
+    items: [
+      {
+        title: '<b>손흥민</b> 결승골 토트넘 승리',
+        originallink: 'https://sports.example.com/article/1',
+        link: 'https://n.news.naver.com/article/001/1',
+        pubDate: 'Thu, 11 Dec 2026 10:00:00 +0900',
+      },
+      { title: '손흥민 인터뷰', originallink: 'https://sports.example.com/article/2', link: 'https://n.news.naver.com/article/001/2' },
+    ],
+  };
+  const s = parseNaverNewsSearch(json, '손흥민');
+  assert(s !== null);
+  assertEquals(s.keyword, '손흥민');
+  assertEquals(s.metricValue, 1234);
+  assertEquals(s.sourceUrl, 'https://sports.example.com/article/1');
+  assertEquals(s.rawPayload?.topTitle, '손흥민 결승골 토트넘 승리');
+  assertEquals(s.rawPayload?.naverNewsSearch, true);
+});
+
+Deno.test('parseNaverNewsSearch: 기사 없으면 null', () => {
+  assertEquals(parseNaverNewsSearch({ total: 0, items: [] }, '없는키워드'), null);
+  assertEquals(parseNaverNewsSearch({}, '없는키워드'), null);
+});
+
+Deno.test('parseDaumWebSearch: 제목 <b> 태그 제거, total_count, 최상위 문서', () => {
+  const json = {
+    meta: { total_count: 5678, pageable_count: 800, is_end: false },
+    documents: [
+      {
+        title: '<b>챗GPT</b> 새 모델 공개',
+        contents: '새 모델이 공개됐다',
+        url: 'https://blog.example.com/post/1',
+        datetime: '2026-12-11T09:00:00.000+09:00',
+      },
+    ],
+  };
+  const s = parseDaumWebSearch(json, '챗GPT');
+  assert(s !== null);
+  assertEquals(s.keyword, '챗GPT');
+  assertEquals(s.metricValue, 5678);
+  assertEquals(s.sourceUrl, 'https://blog.example.com/post/1');
+  assertEquals(s.rawPayload?.topTitle, '챗GPT 새 모델 공개');
+  assertEquals(s.rawPayload?.daumSearch, true);
+});
+
+Deno.test('parseDaumWebSearch: 문서 없으면 null', () => {
+  assertEquals(parseDaumWebSearch({ meta: { total_count: 0 }, documents: [] }, '없는키워드'), null);
+  assertEquals(parseDaumWebSearch({}, '없는키워드'), null);
 });

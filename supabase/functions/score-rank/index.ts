@@ -60,8 +60,10 @@ Deno.serve(async (_req) => {
     const hours = (now - new Date(c.first_seen_at).getTime()) / 3_600_000;
     const freshness = freshnessScore(hours);
 
-    // 상승세: 소스 수 + 직전 스냅샷 대비 순위 상승폭. 검색량 증가율은
-    // 소스가 제공하지 않으면 null로 두고 비례 환산한다.
+    // 상승세: 소스 수 + 직전 스냅샷 대비 순위 상승폭 + 검색량 증가율.
+    // 검색량 증가율은 네이버 데이터랩 신호의 전일 대비 증감률(changePct)로
+    // 채운다 (v1.9 — 구글 트렌드 트래픽 입력은 없어졌다). 데이터랩 신호가
+    // 없으면 null로 두고 나머지 두 항목을 30점 만점으로 비례 환산한다.
     const { data: prev } = await supabase
       .from('ranking_snapshot')
       .select('rank')
@@ -72,20 +74,30 @@ Deno.serve(async (_req) => {
     const rankRise = prev?.rank != null && c.category_rank != null
       ? prev.rank - c.category_rank
       : 0;
+    const { data: linked } = await supabase
+      .from('candidate_signal')
+      .select('signal!inner(source_id, raw_payload, discovered_at)')
+      .eq('candidate_id', c.candidate_id)
+      .limit(20);
+    const linkedRows = linkedSignals<{
+      source_id: string;
+      raw_payload: Record<string, unknown> | null;
+      discovered_at: string;
+    }>(linked);
+    const linkedSources = linkedRows.map((s) => s.source_id);
+    const datalabRows = linkedRows
+      .filter((s) => s.source_id === 'naver_datalab')
+      .sort((a, b) => b.discovered_at.localeCompare(a.discovered_at));
+    const datalabChange = datalabRows[0]?.raw_payload?.changePct;
+    const searchGrowthPct = typeof datalabChange === 'number' ? datalabChange : null;
     const rise = riseScore({
       sourceCount: c.source_count ?? 0,
       rankRise,
-      searchGrowthPct: null,
+      searchGrowthPct,
     });
 
     // 적합도: 키워드 사전 일치 수 + 연결된 소스의 분야 정보.
     const cls = classifyKeyword(c.keyword);
-    const { data: linked } = await supabase
-      .from('candidate_signal')
-      .select('signal!inner(source_id)')
-      .eq('candidate_id', c.candidate_id)
-      .limit(20);
-    const linkedSources = linkedSignals<{ source_id: string }>(linked).map((s) => s.source_id);
     const field = fieldFromSources(linkedSources, c.category);
     // 카테고리가 수동 지정된 후보는 score_detail.manual_category를 본다.
     const manualCategory = (c.score_detail as { manual_category?: boolean } | null)
@@ -120,6 +132,7 @@ Deno.serve(async (_req) => {
       inputs: {
         hoursSinceFirstSeen: Math.round(hours * 10) / 10,
         sourceCount: c.source_count ?? 0,
+        searchGrowthPct,
         keywordMatches: cls.keywordMatches,
         sourceField: field,
         ownPostsLast6h: ownCount ?? 0,
