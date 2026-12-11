@@ -5,6 +5,7 @@
 // pg_cron 잡 7개의 실행 시각을 바꾼다 (0005 마이그레이션, API-14/15).
 import { createClient } from '@/lib/supabase/server';
 import ScheduleManager from '@/components/ScheduleManager';
+import RestoreHistoryButton from '@/components/RestoreHistoryButton';
 
 export const dynamic = 'force-dynamic';
 
@@ -108,6 +109,7 @@ export default async function AdminPage() {
                 <th>새값</th>
                 <th>변경자</th>
                 <th>시각</th>
+                <th>복원</th>
               </tr>
             </thead>
             <tbody>
@@ -118,6 +120,17 @@ export default async function AdminPage() {
                   <td>{JSON.stringify(h.new_value)}</td>
                   <td>{String(h.changed_by ?? '')}</td>
                   <td>{String(h.changed_at)}</td>
+                  <td>
+                    {h.old_value === null ? (
+                      <span className="text-xs text-muted">복원 불가 (이전값 없음)</span>
+                    ) : (
+                      <RestoreHistoryButton
+                        historyId={Number(h.history_id)}
+                        configKey={String(h.config_key)}
+                        oldValueLabel={JSON.stringify(h.old_value)}
+                      />
+                    )}
+                  </td>
                 </tr>
               ))}
             </tbody>

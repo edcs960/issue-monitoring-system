@@ -3,27 +3,14 @@
 // 다음 주기부터 적용. 관리자 인증 필수이며 허용 범위 밖 값은 400으로 거부한다.
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
+import {
+  CONFIG_DEFAULTS,
+  CONFIG_RANGES,
+  validateConfigValue,
+} from '@/lib/adminConfig';
 
-const RANGES: Record<string, [number, number]> = {
-  publish_interval_minutes: [30, 120],
-  per_category_count: [1, 3],
-  hourly_cap: [1, 15],
-  min_score: [0, 100],
-  breaking_check_minutes: [5, 30],
-  duplicate_window_hours: [1, 24],
-};
-
-const DEFAULTS: Record<string, unknown> = {
-  publish_interval_minutes: 60,
-  per_category_count: 1,
-  hourly_cap: 5,
-  min_score: 60,
-  breaking_check_minutes: 10,
-  duplicate_window_hours: 6,
-  operating_start: '07:00',
-  operating_end: '23:00',
-  publish_paused: false,
-};
+const RANGES = CONFIG_RANGES;
+const DEFAULTS = CONFIG_DEFAULTS;
 
 export async function GET() {
   const supabase = createClient();
@@ -49,12 +36,9 @@ export async function PUT(req: NextRequest) {
     return NextResponse.json({ error: 'invalid body' }, { status: 400 });
   }
   for (const [key, value] of Object.entries(body)) {
-    const range = RANGES[key];
-    if (range && typeof value === 'number' && (value < range[0] || value > range[1])) {
-      return NextResponse.json(
-        { error: `${key} must be between ${range[0]} and ${range[1]}` },
-        { status: 400 },
-      );
+    const problem = validateConfigValue(key, value);
+    if (problem) {
+      return NextResponse.json({ error: problem }, { status: 400 });
     }
   }
   for (const [key, value] of Object.entries(body)) {

@@ -4,6 +4,8 @@
 // POST /api/publish-jobs/{id}/complete 로 되돌려받는다.
 import { createClient } from '@/lib/supabase/server';
 import KillSwitch from '@/components/KillSwitch';
+import ClearQueueButton from '@/components/ClearQueueButton';
+import RetryJobButton from '@/components/RetryJobButton';
 import type { PublishJob } from '@/lib/types';
 
 export const dynamic = 'force-dynamic';
@@ -47,12 +49,16 @@ export default async function PublishPage() {
     .single();
 
   const list = (jobs ?? []) as PublishJob[];
+  const queuedCount = list.filter((j) => j.status === 'QUEUED').length;
 
   return (
     <>
       <h1>발행 큐·이력</h1>
       <div className="card">
-        <KillSwitch paused={config?.config_value === true} />
+        <div className="flex flex-wrap items-center gap-3">
+          <KillSwitch paused={config?.config_value === true} />
+          <ClearQueueButton queuedCount={queuedCount} />
+        </div>
         <p className="text-sm text-muted">
           발행은 어사이드 Routine이 큐를 읽어 네이버 블로그에 올린다.
           어사이드는 작업을 가져갈 때 claim, 끝나면 complete API로 결과를 보고한다.
@@ -72,6 +78,7 @@ export default async function PublishPage() {
                   <th>초안 제목</th>
                   <th>결과 URL / 사유</th>
                   <th>시도</th>
+                  <th>작업</th>
                 </tr>
               </thead>
               <tbody>
@@ -104,6 +111,13 @@ export default async function PublishPage() {
                       )}
                     </td>
                     <td className="font-mono text-[13px]">{j.attempts}</td>
+                    <td>
+                      {j.status === 'FAILED' ? (
+                        <RetryJobButton jobId={j.job_id} />
+                      ) : (
+                        <span className="text-xs text-muted">—</span>
+                      )}
+                    </td>
                   </tr>
                 ))}
               </tbody>

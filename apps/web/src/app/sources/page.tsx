@@ -1,5 +1,6 @@
 // UI-05 소스 상태. 기존 6개 + AI·기술 소스별 최근 수집·장애·on/off 상태.
 import { createClient } from '@/lib/supabase/server';
+import CollectNowButton from '@/components/CollectNowButton';
 import type { SourceStatus } from '@/lib/types';
 
 export const dynamic = 'force-dynamic';
@@ -16,6 +17,13 @@ export default async function SourcesPage() {
   return (
     <>
       <h1>소스 상태</h1>
+      <div className="card">
+        <CollectNowButton />
+        <p className="mt-2 text-sm text-muted">
+          스케줄을 기다리지 않고 지금 바로 수집을 실행합니다. 수집은 백그라운드로
+          진행되며, 결과는 아래 최근 수집 시각과 수집 로그에서 확인하세요.
+        </p>
+      </div>
       <div className="card">
         {list.length === 0 ? (
           <p className="text-sm text-muted">

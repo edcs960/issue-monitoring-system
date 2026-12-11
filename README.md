@@ -56,7 +56,7 @@ post / publish_job 이력 기록 ──▶ 주간 분석
 apps/web/                  Next.js 대시보드·관리자 메뉴
   src/app/                 UI-01 대시보드, UI-02 후보 상세, UI-03 발행 큐·이력,
                            UI-04 주간 분석, UI-05 소스 상태, UI-06 관리자 메뉴, 로그인
-  src/app/api/             API-01~API-12 + API-13(발행 콜백) + API-14/15(스케줄 관리, 관리자 인증 필수)
+  src/app/api/             API-01~API-12 + API-13(발행 콜백) + API-14/15(스케줄 관리) + API-16(설정 복원) + 발행 재시도·큐 비우기·지금 수집 실행 (관리자 인증 필수)
   src/lib/                 Supabase 클라이언트, 타입, 카테고리, 스코어링(v1.6 5.2절)
   src/components/          카테고리 열, 속보 배너, 킬 스위치
 supabase/
@@ -161,3 +161,29 @@ supabase secrets set YOUTUBE_API_KEY=... NAVER_CLIENT_ID=... NAVER_CLIENT_SECRET
   발행 설정(config 값)과는 별개다.
 - 점수: 100점 만점 = 신선도 30 + 상승세 30 + 카테고리 적합도 20 + 포화도 역점수 20.
   계산식은 `apps/web/src/lib/scoring.ts`와 `supabase/functions/_shared/scoring.ts` 참조.
+
+## 운영자 기능 (목업 UI-01~06 반영)
+
+- **설정 복원 (UI-06 변경 이력)**: 이력 행마다 &lsquo;이 값으로 복원&rsquo; 링크.
+  `POST /api/admin/config/restore` (API-16, 관리자 인증 필수)가 이전값을
+  저장 경로와 같은 검증으로 검사해 적용하고, 복원 자체를 새 이력 행으로
+  기록한다(changed_by에 &lsquo;· 복원&rsquo; 표시). 스케줄 이력(`schedule:<jobname>`)은
+  기존 set_cron_job_schedule/active 함수로 되돌린다. 이전값이 없는 행은 복원 불가.
+- **FAILED 수동 재시도 (UI-03)**: FAILED 행의 &lsquo;재시도&rsquo; 버튼.
+  `POST /api/publish-jobs/{id}/retry`가 작업을 QUEUED로 되돌리고 시도 횟수를
+  0으로 초기화해 어사이드가 처음부터 다시 가져가게 한다. FAILED가 아니면 400.
+  재시도 사실은 config_history에 `publish_job:<id>:retry`로 기록한다.
+  자동 재시도(어사이드, 최대 3회·1→3→9분)와는 별개다.
+- **지금 수집 실행 (UI-05)**: `POST /api/admin/collect`가 0004의
+  `invoke_edge_function('collect')`을 호출한다. pg_net 호출은 비동기라 성공
+  응답은 &lsquo;요청 접수&rsquo;(요청 ID 포함)이며 실제 결과는 collect_log·소스
+  상태에서 확인한다. Edge Functions 미배포·시크릿 미설정 등 동기 실패는
+  그대로 에러로 보여준다.
+- **큐 비우기 (UI-03)**: `POST /api/publish-jobs/clear-queue`가 QUEUED 작업만
+  보류(HOLD)로 바꾼다. 진행 중·발행 완료 작업은 건드리지 않는다.
+  publish_job에는 CANCELLED 상태가 없어 운영자 보류 HOLD를 쓴다. 후보 상태도
+  QUEUED인 경우에만 함께 HOLD로 바꿔, 취소된 후보가 조용히 다시 큐에 들어가지
+  않게 한다. 취소 내역은 config_history에 `publish_queue:clear`로 기록한다.
+- **초안 표시 (UI-02)**: 후보 상세에 &lsquo;발행 초안&rsquo; 카드가 있다. 해당 후보의
+  가장 최근 초안 작업에서 draft_title과 draft_body 미리보기를 보여준다.
+  초안이 없으면 &lsquo;아직 준비된 초안이 없습니다.&rsquo;로 표시한다.

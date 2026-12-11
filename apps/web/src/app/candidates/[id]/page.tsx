@@ -43,6 +43,18 @@ export default async function CandidatePage({
   };
   const links = (linkRows ?? []) as unknown as SourceLink[];
 
+  // 이 후보의 최신 초안 (publish_job에 저장된 draft_title/draft_body).
+  // 초안이 있는 가장 최근 작업 하나만 보여준다. 초안 본문은 시스템이
+  // 준비한 내용 그대로이며, 이 화면에서는 새로 만들지 않는다.
+  const { data: draftJob } = await supabase
+    .from('publish_job')
+    .select('job_id, status, draft_title, draft_body, created_at')
+    .eq('candidate_id', c.candidate_id)
+    .or('draft_title.not.is.null,draft_body.not.is.null')
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .single();
+
   async function hold() {
     'use server';
     const { createClient: createServerClient } = await import(
@@ -166,6 +178,33 @@ export default async function CandidatePage({
             </button>
           </form>
         </div>
+      </div>
+      <div className="card">
+        <h2>발행 초안</h2>
+        {draftJob ? (
+          <>
+            {draftJob.draft_title ? (
+              <p className="text-[17px] font-bold leading-snug tracking-[-0.01em]">
+                {draftJob.draft_title}
+              </p>
+            ) : null}
+            {draftJob.draft_body ? (
+              <div className="mt-3 max-h-[320px] overflow-auto whitespace-pre-wrap rounded-md border border-line bg-surface-muted px-3.5 py-3 text-[13.5px] leading-relaxed">
+                {draftJob.draft_body}
+              </div>
+            ) : (
+              <p className="mt-2 text-sm text-muted">
+                제목 초안만 준비되어 있고 본문 초안은 아직 없습니다.
+              </p>
+            )}
+            <p className="mt-2 text-xs text-muted">
+              작업 #{draftJob.job_id} · {draftJob.status} ·{' '}
+              {new Date(draftJob.created_at).toLocaleString('ko-KR')}
+            </p>
+          </>
+        ) : (
+          <p className="text-sm text-muted">아직 준비된 초안이 없습니다.</p>
+        )}
       </div>
       <div className="card">
         <h2>출처</h2>
