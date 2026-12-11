@@ -87,21 +87,17 @@ function StatusCard({
         <span className={`inline-block h-2 w-2 rounded-full ${dot}`} aria-hidden="true" />
         {label} · {operatingStart}–{operatingEnd}
       </div>
-      <div className="mt-0.5 text-[12.5px] text-muted">발행: Kim · 어사이드 Routine</div>
     </div>
   );
 }
 
 export default function AppShell({
   children,
-  topCandidateId,
   operatingStart,
   operatingEnd,
   publishPaused,
 }: {
   children: React.ReactNode;
-  /** '02 후보 상세' 내비 대상 — 현재 최상위 후보. 없으면 null. */
-  topCandidateId: number | null;
   operatingStart: string;
   operatingEnd: string;
   publishPaused: boolean;
@@ -125,17 +121,12 @@ export default function AppShell({
             <span className="block text-[15px] font-extrabold tracking-[-0.02em]">
               이슈 모니터링
             </span>
-            <span className="block font-mono text-[11px] text-muted">v1.8 · 관리자</span>
+            <span className="block text-[11px] text-muted">관리자</span>
           </span>
         </Link>
         <nav className="mt-9 flex flex-col gap-1" aria-label="주요 메뉴">
           {NAV.map((item) => {
-            const href =
-              item.href === '/candidates'
-                ? topCandidateId !== null
-                  ? `/candidates/${topCandidateId}`
-                  : '/'
-                : item.href;
+            const href = item.href;
             const active = item.match(pathname);
             return (
               <Link

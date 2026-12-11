@@ -200,7 +200,7 @@ export default async function CandidatePage({
       <div className="page-head">
         <div>
           <p className="eyebrow">
-            UI-02 · 후보 상세 · 실시간 순위 › {CATEGORY_LABELS[c.category]}
+            후보 상세 · 실시간 순위 › {CATEGORY_LABELS[c.category]}
           </p>
           <h1>{c.keyword}</h1>
         </div>
@@ -246,7 +246,7 @@ export default async function CandidatePage({
           {c.status}
         </span>
         <span className="text-muted">
-          candidate #{c.candidate_id} · 첫 발견 {formatKstHHMM(c.first_seen_at) ?? '—'} ·
+          후보 #{c.candidate_id} · 첫 발견 {formatKstHHMM(c.first_seen_at) ?? '—'} ·
           갱신 {formatKstHHMM(c.updated_at) ?? '—'}
         </span>
       </div>
@@ -260,7 +260,7 @@ export default async function CandidatePage({
             </p>
             <div className="mt-4 border-t border-line-soft pt-4">
               <div className="text-[12.5px] font-semibold text-muted">
-                제목 초안 · Muse
+                제목 초안
               </div>
               <p className="mt-1.5 text-[16px] font-bold leading-snug tracking-[-0.01em]">
                 {draftJob?.draft_title ?? c.title ?? '제목 초안이 아직 없습니다.'}
@@ -272,7 +272,7 @@ export default async function CandidatePage({
             <div className="mb-3 flex items-baseline justify-between gap-2">
               <h2 className="m-0">초안 본문 미리보기</h2>
               <span className="text-xs text-muted">
-                {draftJob ? 'Muse 작성 · WRITING 완료' : '초안 없음'}
+                {draftJob ? '초안 준비됨' : '초안 없음'}
               </span>
             </div>
             {draftJob?.draft_body ? (
@@ -362,7 +362,6 @@ export default async function CandidatePage({
           <div className="card">
             <div className="mb-3 flex items-baseline justify-between gap-2">
               <h2 className="m-0">총점</h2>
-              <span className="font-mono text-xs text-muted">score_detail</span>
             </div>
             <div className="mb-5 flex items-baseline gap-2">
               <span className="text-[44px] font-extrabold leading-none tracking-[-0.03em] tabular-nums">
@@ -373,7 +372,8 @@ export default async function CandidatePage({
             {c.score_detail ? (
               <div className="space-y-4">
                 {SCORE_BARS.map((b) => {
-                  const value = c.score_detail![b.key];
+                  const raw = c.score_detail![b.key];
+                  const value = typeof raw === 'number' ? raw : 0;
                   const max = weights[b.weightKey];
                   return (
                     <div key={b.key} className="text-[13px]">

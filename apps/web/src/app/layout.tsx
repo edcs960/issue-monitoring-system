@@ -26,20 +26,10 @@ export default async function RootLayout({
     typeof config.operating_end === 'string' ? config.operating_end : '23:00';
   const publishPaused = config.publish_paused === true;
 
-  // '02 후보 상세' 내비 대상: 현재 최상위 후보 (없으면 사이드바에서 홈으로 연결).
-  const { data: top } = await supabase
-    .from('issue_candidate')
-    .select('candidate_id')
-    .in('status', ['NEW', 'RANKED', 'QUEUED'])
-    .order('score', { ascending: false })
-    .limit(1)
-    .single();
-
   return (
     <html lang="ko">
       <body>
         <AppShell
-          topCandidateId={top?.candidate_id ?? null}
           operatingStart={operatingStart}
           operatingEnd={operatingEnd}
           publishPaused={publishPaused}
