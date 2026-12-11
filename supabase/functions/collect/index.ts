@@ -1,91 +1,24 @@
-// collect — 소스별 수집 Edge Function (SI 4장).
+// collect — 소스별 수집 Edge Function (SI v1.7 4장).
 // 활성화된 소스를 돌아가며 신호를 수집해 signal 테이블에 넣고,
 // collect_log에 실행 결과를 남긴다. 일시 오류는 최대 3회 재시도한다.
+// 수집이 끝나면 정규화·병합(mergeSignals)으로 후보를 만든다.
 // 호출: pg_cron 'collect-hourly' (매시간) + 속보 체크 시 핵심 소스만.
 //
-// TODO(소스별 구현, SI 4장 준수): 각 collector는 해당 소스의 이용약관·robots를
-// 지키고, 제목·링크만 수집하며 본문 복제를 하지 않는다. 우회 수집 금지.
-// - google_trends: 공식 API가 없어 수집 방식 약관 검토 후 구현
-// - naver_shorts: AI 선정 주제 목록 (단독 근거 금지, 교차 확인용)
-// - naver_news_mostread: 속보·긴급 표시 확인
-// - naver_datalab: 일 단위 추이 검증 (실시간 감지 아님)
-// - youtube_trending: 공식 API 쿼터 관리 (YOUTUBE_API_KEY 시크릿 필요)
-// - dima_tools: 교차 검증 보조 신호
-// - github_trending / mcp_directory / model_release_notes / tech_blogs / product_hunt:
-//   AI·기술 전용 소스 (기본 1시간). 공식 출처 우선, 보안 경고는 사실 확인 전 발행 보류.
+// 수집 원칙 (SI 4장·10.2): 제목·링크·순위만 수집하고 본문은 복제하지 않는다.
+// 각 소스의 이용약관·robots를 지키고, 우회 수집은 하지 않는다.
+// 키가 필요한 소스(YouTube·DataLab·Product Hunt)는 Edge Function 시크릿에서
+// 읽는다. 키가 없으면 해당 소스만 실패로 기록하고 나머지는 계속 돈다.
 import { createServiceClient, getConfig, jsonResponse } from '../_shared/supabase.ts';
+import { COLLECTORS, type CollectorContext } from '../_shared/collectors.ts';
+import { mergeSignals } from '../_shared/normalize.ts';
 import type { RawSignal, CollectResult } from '../_shared/types.ts';
 
 const MAX_RETRIES = 3;
 
-async function fetchText(url: string, timeoutMs = 10_000): Promise<string> {
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
-  try {
-    const res = await fetch(url, {
-      signal: ctrl.signal,
-      headers: { 'User-Agent': 'issue-monitoring-system/0.1 (+https://github.com/edcs960/issue-monitoring-system)' },
-    });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    return await res.text();
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
-// --- Source collectors: 각 소스의 파싱은 TODO로 남기고, 공통 뼈대만 둔다. ---
-type Collector = (sourceId: string) => Promise<RawSignal[]>;
-
-const collectors: Record<string, Collector> = {
-  google_trends: async (_id) => {
-    // TODO: 약관 검토 후 구현. 급상승 키워드 + 순위.
-    return [];
-  },
-  naver_shorts: async (_id) => {
-    // TODO: 숏텐츠 주제 목록 파싱. 단독 근거 금지.
-    return [];
-  },
-  naver_news_mostread: async (_id) => {
-    // TODO: 많이 본 뉴스 목록 + 속보·긴급 표시 확인.
-    return [];
-  },
-  naver_datalab: async (_id) => {
-    // TODO: 일 단위 추이 검증용. 실시간 감지 아님.
-    return [];
-  },
-  youtube_trending: async (_id) => {
-    // TODO: YouTube Data API videos.list(chart=mostPopular). API 키는 시크릿으로 주입.
-    return [];
-  },
-  dima_tools: async (_id) => {
-    // TODO: 교차 검증 보조 신호.
-    return [];
-  },
-  github_trending: async (_id) => {
-    // TODO: GitHub Trending 파싱. 스타 수만으로 판단 금지.
-    return [];
-  },
-  mcp_directory: async (_id) => {
-    // TODO: MCP 서버 디렉터리 목록 파싱.
-    return [];
-  },
-  model_release_notes: async (_id) => {
-    // TODO: 모델·API 공식 릴리스 노트 RSS 파싱.
-    return [];
-  },
-  tech_blogs: async (_id) => {
-    // TODO: 기술 블로그·커뮤니티 RSS 파싱 (보안 경고 포함).
-    return [];
-  },
-  product_hunt: async (_id) => {
-    // TODO: Product Hunt 신규 AI 도구 목록.
-    return [];
-  },
-};
-
 async function collectOne(
   supabase: ReturnType<typeof createServiceClient>,
   sourceId: string,
+  ctx: CollectorContext,
 ): Promise<CollectResult> {
   const startedAt = new Date().toISOString();
   const { data: log } = await supabase
@@ -98,9 +31,9 @@ async function collectOne(
   let signals: RawSignal[] = [];
   for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
     try {
-      const collector = collectors[sourceId];
+      const collector = COLLECTORS[sourceId];
       if (!collector) throw new Error(`no collector for source: ${sourceId}`);
-      signals = await collector(sourceId);
+      signals = await collector(ctx);
       lastError = undefined;
       break;
     } catch (e) {
@@ -159,13 +92,37 @@ Deno.serve(async (req) => {
     .select('source_id')
     .eq('enabled', true);
   const enabled = (sources ?? []).map((s) => s.source_id as string);
-  const targets = only ? enabled.filter((id) => only.includes(id)) : enabled;
-  void config; // 주기·on/off는 config.source_enabled으로도 조절 가능 (향후 확장)
+  const sourceEnabled = (config.source_enabled ?? {}) as Record<string, boolean>;
+  const targets = (only ? enabled.filter((id) => only.includes(id)) : enabled)
+    .filter((id) => sourceEnabled[id] !== false);
+
+  // DataLab 검증용: 현재 상위 후보 키워드 (최근 24시간, 점수 순 10개).
+  const dayAgo = new Date(Date.now() - 24 * 3_600_000).toISOString();
+  const { data: topCandidates } = await supabase
+    .from('issue_candidate')
+    .select('keyword')
+    .gte('first_seen_at', dayAgo)
+    .order('score', { ascending: false })
+    .limit(10);
+  const topKeywords = (topCandidates ?? []).map((c) => c.keyword as string);
+
+  const ctx: CollectorContext = {
+    getSecret: (name) => Deno.env.get(name),
+    topKeywords,
+  };
+
   const results: CollectResult[] = [];
   for (const sourceId of targets) {
-    results.push(await collectOne(supabase, sourceId));
+    results.push(await collectOne(supabase, sourceId, ctx));
   }
-  return jsonResponse({ ok: true, results });
-});
 
-export { fetchText };
+  // 수집 → 정규화·병합 → 후보 생성 (SI 4.2).
+  let merge: Awaited<ReturnType<typeof mergeSignals>> | null = null;
+  try {
+    merge = await mergeSignals(supabase, 3);
+  } catch (e) {
+    console.error('mergeSignals failed:', e instanceof Error ? e.message : String(e));
+  }
+
+  return jsonResponse({ ok: true, results, merge });
+});

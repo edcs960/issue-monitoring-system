@@ -54,3 +54,12 @@ export function jsonResponse(body: unknown, status = 200): Response {
     headers: { 'Content-Type': 'application/json' },
   });
 }
+
+/**
+ * candidate_signal 조인 결과를 평탄화한다.
+ * supabase-js 타입은 embedded relation을 배열로 추론하지만,
+ * candidate_signal → signal은 다대일이라 실제로는 단건 객체다.
+ */
+export function linkedSignals<T>(rows: unknown): T[] {
+  return ((rows ?? []) as Array<{ signal: T }>).map((r) => r.signal);
+}
