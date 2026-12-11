@@ -29,7 +29,7 @@ export default async function DashboardPage() {
       <RealtimeRefresh />
       <h1>실시간 순위 대시보드</h1>
       <BreakingBanner items={breaking} />
-      <div className="columns">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-4 min-[1240px]:grid-cols-[repeat(5,minmax(0,1fr))]">
         {CATEGORIES.map((cat) => (
           <CategoryColumn
             key={cat.id}
@@ -43,7 +43,7 @@ export default async function DashboardPage() {
           />
         ))}
       </div>
-      <p className="page-note">
+      <p className="mt-5 text-[13px] text-muted">
         순위는 1시간마다 다시 계산되고, 새 신호가 들어오면 즉시 다시 계산된다.
         발행 대상은 각 카테고리 1위이면서 60점 이상인 후보뿐이다.
       </p>

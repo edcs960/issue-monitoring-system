@@ -3,10 +3,13 @@ import type { IssueCandidate } from '@/lib/types';
 import type { Category } from '@/lib/types';
 import { URGENCY_LABELS } from '@/lib/categories';
 
+const SCORE_BASE =
+  'shrink-0 text-[13px] font-[750] tabular-nums text-ink-soft';
+
 function scoreClass(score: number): string {
-  if (score >= 60) return 'score high';
-  if (score >= 40) return 'score mid';
-  return 'score';
+  if (score >= 60) return `${SCORE_BASE} text-accent-ink`;
+  if (score >= 40) return `${SCORE_BASE} text-warning`;
+  return SCORE_BASE;
 }
 
 export default function CategoryColumn({
@@ -22,13 +25,17 @@ export default function CategoryColumn({
 }) {
   return (
     <section className="column" data-category={category}>
-      <div className="column-head">
+      <div className="mb-0.5 flex items-baseline justify-between gap-2">
         <h2>{label}</h2>
-        <span className="column-count">{candidates.length}개</span>
+        <span className="whitespace-nowrap text-xs font-semibold tabular-nums text-muted">
+          {candidates.length}개
+        </span>
       </div>
-      <p className="column-hint">{hint}</p>
+      <p className="mb-2.5 text-xs text-muted">{hint}</p>
       {candidates.length === 0 ? (
-        <p className="empty">아직 후보가 없습니다.</p>
+        <p className="border border-dashed border-line px-1 pb-[14px] pt-[18px] text-center text-sm text-muted">
+          아직 후보가 없습니다.
+        </p>
       ) : (
         <ol>
           {candidates.map((c, i) => (
@@ -37,15 +44,19 @@ export default function CategoryColumn({
                 <span className="rank">{i + 1}</span>
                 <span className="item-body">
                   <span className="keyword">{c.keyword}</span>
-                  <span className="meta">
+                  <span className="mt-[3px] flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
                     {c.is_breaking && (
-                      <span className="breaking-tag">속보</span>
+                      <span className="text-[11px] font-extrabold tracking-[0.08em] text-danger">
+                        속보
+                      </span>
                     )}
                     <span>{URGENCY_LABELS[c.urgency] ?? c.urgency}</span>
                     {c.rank_delta !== null && c.rank_delta !== 0 && (
                       <span
                         className={
-                          c.rank_delta > 0 ? 'delta-up' : 'delta-down'
+                          c.rank_delta > 0
+                            ? 'font-bold text-success'
+                            : 'font-bold text-danger'
                         }
                       >
                         {c.rank_delta > 0 ? '▲' : '▼'}

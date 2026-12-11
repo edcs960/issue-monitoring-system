@@ -18,7 +18,7 @@ export default async function SourcesPage() {
       <h1>소스 상태</h1>
       <div className="card">
         {list.length === 0 ? (
-          <p className="empty">
+          <p className="text-sm text-muted">
             등록된 소스가 없습니다. 마이그레이션 0002_seed_sources.sql을 실행하면
             11개 소스(구글 트렌드, 네이버 숏텐츠, 네이버 뉴스 많이 본 뉴스, 네이버
             데이터랩, 유튜브 인기 급상승, 디마툴즈·트렌드위젯, GitHub Trending,
@@ -41,20 +41,22 @@ export default async function SourcesPage() {
               <tbody>
                 {list.map((s) => (
                   <tr key={s.source_id}>
-                    <td className="cell-title">{s.name}</td>
+                    <td className="font-[650]">{s.name}</td>
                     <td>{s.kind}</td>
                     <td>
                       <span
                         className={
                           s.enabled
-                            ? 'badge badge-success'
-                            : 'badge badge-muted'
+                            ? 'inline whitespace-nowrap text-[11px] font-[750] leading-none tracking-[0.06em] text-success'
+                            : 'inline whitespace-nowrap text-[11px] font-[750] leading-none tracking-[0.06em] text-muted'
                         }
                       >
                         {s.enabled ? 'on' : 'off'}
                       </span>
                     </td>
-                    <td className="mono">{s.check_interval_minutes}</td>
+                    <td className="font-mono text-[13px]">
+                      {s.check_interval_minutes}
+                    </td>
                     <td>{s.last_collected_at ?? '—'}</td>
                     <td className={s.last_error ? 'text-danger' : undefined}>
                       {s.last_error ?? '—'}

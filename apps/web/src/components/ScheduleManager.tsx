@@ -102,17 +102,17 @@ export default function ScheduleManager() {
   return (
     <div className="card">
       <h2>스케줄 실행 시간 관리</h2>
-      <p className="empty">
+      <p className="text-sm text-muted">
         배치 잡이 실제로 몇 시에 도는지(UTC 기준 cron)를 정합니다. 위쪽
         &lsquo;발행 설정&rsquo;의 주기·횟수·점수 값과는 별개입니다.
       </p>
-      <p className="empty">
+      <p className="text-sm text-muted">
         참고: Edge Functions가 아직 배포되지 않아 예약 실행이 실패할 수 있습니다.
         스케줄 변경 자체는 배포 여부와 무관하게 저장·적용됩니다.
       </p>
 
       {error && (
-        <p className="alert-error">
+        <p className="mt-3 rounded-md border border-[#f3c6c0] bg-danger-bg px-3 py-2.5 text-[13.5px] text-danger [overflow-wrap:anywhere]">
           {migrationPending
             ? '스케줄 관리용 마이그레이션(0005)이 아직 DB에 적용되지 않았습니다. Kim이 Supabase SQL Editor에서 0005_schedule_admin.sql을 실행한 뒤 다시 열어주세요.'
             : `불러오기 실패: ${error}`}
@@ -121,7 +121,7 @@ export default function ScheduleManager() {
       {notice && <p>{notice}</p>}
 
       {jobs === null && !error ? (
-        <p className="empty">스케줄을 불러오는 중입니다…</p>
+        <p className="text-sm text-muted">스케줄을 불러오는 중입니다…</p>
       ) : jobs ? (
         <div className="table-scroll">
         <table>
@@ -143,24 +143,40 @@ export default function ScheduleManager() {
               return (
                 <tr key={job.jobname}>
                   <td>
-                    <span className="cell-title">{job.label}</span>
-                    <span className="cell-sub">{job.jobname}</span>
-                    <span className="cell-sub">{job.description}</span>
+                    <span className="font-[650]">{job.label}</span>
+                    <span className="mt-0.5 block text-xs text-muted">
+                      {job.jobname}
+                    </span>
+                    <span className="mt-0.5 block text-xs text-muted">
+                      {job.description}
+                    </span>
                   </td>
                   <td>
                     <code>{job.schedule}</code>
-                    <span className="cell-sub">{describeCron(job.schedule)}</span>
-                    {kst && <span className="cell-sub">{kst}</span>}
-                  </td>
-                  <td>
-                    {job.active ? (
-                      <span className="badge badge-success">활성</span>
-                    ) : (
-                      <span className="badge badge-muted">중지됨</span>
+                    <span className="mt-0.5 block text-xs text-muted">
+                      {describeCron(job.schedule)}
+                    </span>
+                    {kst && (
+                      <span className="mt-0.5 block text-xs text-muted">
+                        {kst}
+                      </span>
                     )}
                   </td>
                   <td>
-                    <span className="cell-sub">{lastRunLabel(job)}</span>
+                    {job.active ? (
+                      <span className="inline whitespace-nowrap text-[11px] font-[750] leading-none tracking-[0.06em] text-success">
+                        활성
+                      </span>
+                    ) : (
+                      <span className="inline whitespace-nowrap text-[11px] font-[750] leading-none tracking-[0.06em] text-muted">
+                        중지됨
+                      </span>
+                    )}
+                  </td>
+                  <td>
+                    <span className="mt-0.5 block text-xs text-muted">
+                      {lastRunLabel(job)}
+                    </span>
                   </td>
                   <td>
                     <input
@@ -173,7 +189,7 @@ export default function ScheduleManager() {
                       aria-label={`${job.label} 스케줄`}
                     />
                     {draft.trim() !== '' && (
-                      <span className="cell-sub">
+                      <span className="mt-0.5 block text-xs text-muted">
                         {valid ? describeCron(draft) : '형식이 잘못되었습니다 (5필드 cron)'}
                       </span>
                     )}

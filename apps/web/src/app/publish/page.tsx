@@ -8,24 +8,29 @@ import type { PublishJob } from '@/lib/types';
 
 export const dynamic = 'force-dynamic';
 
-/** 작업 상태를 색상 뱃지로 표시한다 (표시용 매핑, 로직 변경 없음). */
+/** 작업 상태를 조용한 텍스트 라벨로 표시한다 (표시용 매핑, 로직 변경 없음). */
+const BADGE_BASE =
+  'inline whitespace-nowrap text-[11px] font-[750] leading-none tracking-[0.06em]';
+
 function statusBadge(status: string): string {
   switch (status) {
     case 'PUBLISHED':
-      return 'badge badge-success';
+      return `${BADGE_BASE} text-success`;
     case 'QUEUED':
     case 'WRITING':
     case 'PUBLISHING':
-      return 'badge badge-brand';
+      return `${BADGE_BASE} text-accent-ink`;
     case 'FAILED':
-      return 'badge badge-danger';
+      return `${BADGE_BASE} text-danger`;
     default:
-      return 'badge badge-muted';
+      return `${BADGE_BASE} text-muted`;
   }
 }
 
 function typeBadge(jobType: string): string {
-  return jobType === 'BREAKING' ? 'badge badge-danger' : 'badge badge-muted';
+  return jobType === 'BREAKING'
+    ? `${BADGE_BASE} text-danger`
+    : `${BADGE_BASE} text-muted`;
 }
 
 export default async function PublishPage() {
@@ -48,14 +53,14 @@ export default async function PublishPage() {
       <h1>발행 큐·이력</h1>
       <div className="card">
         <KillSwitch paused={config?.config_value === true} />
-        <p className="empty">
+        <p className="text-sm text-muted">
           발행은 어사이드 Routine이 큐를 읽어 네이버 블로그에 올린다.
           어사이드는 작업을 가져갈 때 claim, 끝나면 complete API로 결과를 보고한다.
         </p>
       </div>
       <div className="card">
         {list.length === 0 ? (
-          <p className="empty">발행 작업이 없습니다.</p>
+          <p className="text-sm text-muted">발행 작업이 없습니다.</p>
         ) : (
           <div className="table-scroll">
             <table>
@@ -73,11 +78,11 @@ export default async function PublishPage() {
                 {list.map((j) => (
                   <tr key={j.job_id}>
                     <td>
-                      <span className="cell-title">
+                      <span className="font-[650]">
                         #{j.job_id} · {j.candidate?.keyword ?? j.candidate_id}
                       </span>
                       {j.candidate && (
-                        <span className="cell-sub">
+                        <span className="mt-0.5 block text-xs text-muted">
                           {j.candidate.category} · {j.candidate.score}점
                         </span>
                       )}
@@ -98,7 +103,7 @@ export default async function PublishPage() {
                         j.error_message ?? '—'
                       )}
                     </td>
-                    <td className="mono">{j.attempts}</td>
+                    <td className="font-mono text-[13px]">{j.attempts}</td>
                   </tr>
                 ))}
               </tbody>

@@ -57,42 +57,52 @@ export default async function CandidatePage({
 
   return (
     <>
-      <div className="detail-head">
-        <h1>{c.keyword}</h1>
-        <div className="detail-badges">
-          <span className="badge badge-brand">
+      <div className="mb-5 flex flex-wrap items-start justify-between gap-4">
+        <h1 className="m-0 border-b-0 pb-0">{c.keyword}</h1>
+        <div className="flex flex-wrap gap-3.5 pt-2">
+          <span className="inline whitespace-nowrap text-[11px] font-[750] leading-none tracking-[0.06em] text-accent-ink">
             {CATEGORY_LABELS[c.category]}
           </span>
-          <span className="badge badge-muted">
+          <span className="inline whitespace-nowrap text-[11px] font-[750] leading-none tracking-[0.06em] text-muted">
             {URGENCY_LABELS[c.urgency] ?? c.urgency}
           </span>
-          {c.is_breaking && <span className="badge badge-danger">속보</span>}
-          {c.sensitive_flag && (
-            <span className="badge badge-warning">민감 이슈</span>
+          {c.is_breaking && (
+            <span className="inline whitespace-nowrap text-[11px] font-[750] leading-none tracking-[0.06em] text-danger">
+              속보
+            </span>
           )}
-          <span className="badge badge-muted">{c.status}</span>
+          {c.sensitive_flag && (
+            <span className="inline whitespace-nowrap text-[11px] font-[750] leading-none tracking-[0.06em] text-warning">
+              민감 이슈
+            </span>
+          )}
+          <span className="inline whitespace-nowrap text-[11px] font-[750] leading-none tracking-[0.06em] text-muted">
+            {c.status}
+          </span>
         </div>
       </div>
 
       <div className="card">
-        <div className="score-total">
-          <span className="big-score">{c.score}점</span>
+        <div className="mb-4 flex items-baseline gap-2.5">
+          <span className="text-[40px] font-extrabold leading-none tracking-[-0.03em] tabular-nums">
+            {c.score}점
+          </span>
         </div>
         {c.score_detail && (
-          <div className="score-bars">
+          <div className="mb-[18px] grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-x-5 gap-y-2.5">
             {SCORE_BARS.map((b) => {
               const value = c.score_detail![b.key];
               return (
-                <div className="score-bar-row" key={b.key}>
-                  <div className="bar-label">
+                <div className="text-[13px]" key={b.key}>
+                  <div className="mb-[5px] flex justify-between font-semibold text-ink-soft">
                     <span>{b.label}</span>
-                    <span>
+                    <span className="tabular-nums text-muted">
                       {value} / {b.max}
                     </span>
                   </div>
-                  <div className="score-bar-track">
+                  <div className="h-1 overflow-hidden rounded-full bg-line-soft">
                     <div
-                      className="score-bar-fill"
+                      className="h-full rounded-full bg-accent"
                       style={{ width: `${Math.min(100, (value / b.max) * 100)}%` }}
                     />
                   </div>
@@ -101,23 +111,31 @@ export default async function CandidatePage({
             })}
           </div>
         )}
-        <div className="stat-grid">
-          <div className="stat-card">
-            <div className="stat-label">순위</div>
-            <div className="stat-value">
+        <div className="my-1 mb-[18px] grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-3">
+          <div className="rounded-md border border-line bg-surface px-3.5 py-3">
+            <div className="text-[11px] font-[750] tracking-[0.08em] text-muted">
+              순위
+            </div>
+            <div className="text-[22px] font-extrabold leading-[1.3] tracking-[-0.02em] tabular-nums">
               {c.category_rank ?? '-'}위
               {c.rank_delta !== null && c.rank_delta !== 0
                 ? ` (${c.rank_delta > 0 ? '▲' : '▼'}${Math.abs(c.rank_delta)})`
                 : ''}
             </div>
           </div>
-          <div className="stat-card">
-            <div className="stat-label">확인된 소스</div>
-            <div className="stat-value">{c.source_count}개</div>
+          <div className="rounded-md border border-line bg-surface px-3.5 py-3">
+            <div className="text-[11px] font-[750] tracking-[0.08em] text-muted">
+              확인된 소스
+            </div>
+            <div className="text-[22px] font-extrabold leading-[1.3] tracking-[-0.02em] tabular-nums">
+              {c.source_count}개
+            </div>
           </div>
-          <div className="stat-card">
-            <div className="stat-label">속보</div>
-            <div className="stat-value">
+          <div className="rounded-md border border-line bg-surface px-3.5 py-3">
+            <div className="text-[11px] font-[750] tracking-[0.08em] text-muted">
+              속보
+            </div>
+            <div className="text-[22px] font-extrabold leading-[1.3] tracking-[-0.02em] tabular-nums">
               {c.is_breaking ? '예' : '아니오'}
             </div>
           </div>
@@ -141,7 +159,7 @@ export default async function CandidatePage({
             {c.dedup_key ? ` · 중복 키: ${c.dedup_key}` : ''}
           </dd>
         </dl>
-        <div className="form-actions">
+        <div className="mt-4">
           <form action={hold}>
             <button type="submit" className="btn">
               이 후보 보류하기
@@ -162,12 +180,14 @@ export default async function CandidatePage({
                 ) : (
                   `${row.signal.source_id} — ${row.signal.keyword}`
                 )}
-                <span className="meta">({row.signal.discovered_at})</span>
+                <span className="mt-[3px] flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
+                  ({row.signal.discovered_at})
+                </span>
               </li>
             ))}
           </ul>
         ) : (
-          <p className="empty">연결된 출처 신호가 없습니다.</p>
+          <p className="text-sm text-muted">연결된 출처 신호가 없습니다.</p>
         )}
       </div>
     </>

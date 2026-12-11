@@ -68,12 +68,12 @@ export default async function AdminPage() {
       <h1>관리자 메뉴</h1>
       <div className="card">
         <form action={save}>
-          <div className="form-grid">
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(260px,1fr))] gap-x-5 gap-y-1">
             {FIELDS.map((f) => (
               <label key={f.key}>
                 {f.label}
                 {f.min !== null ? (
-                  <span className="range">
+                  <span className="text-[12.5px] font-medium text-faint">
                     {' '}
                     ({f.min}~{f.max})
                   </span>
@@ -88,7 +88,7 @@ export default async function AdminPage() {
               </label>
             ))}
           </div>
-          <div className="form-actions">
+          <div className="mt-4">
             <button type="submit" className="btn btn-primary">
               저장 (다음 주기부터 적용)
             </button>
@@ -124,7 +124,7 @@ export default async function AdminPage() {
             </table>
           </div>
         ) : (
-          <p className="empty">변경 이력이 없습니다.</p>
+          <p className="text-sm text-muted">변경 이력이 없습니다.</p>
         )}
       </div>
     </>
